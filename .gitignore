@@ -1,0 +1,11 @@
+/build*/
+/plasma-runs/
+__pycache__/
+*.pyc
+*.gguf
+*.partial
+/results/**/server.log
+
+/.ruff_cache/
+results/**/samples_*.jsonl
+results/**/samples_*.json

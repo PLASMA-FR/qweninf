@@ -1,0 +1,233 @@
+[
+  {
+    "name": "Qwen4-35B-A3B",
+    "architecture": "qwen4exp",
+    "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+    "tensor_counts": {
+      "F32": 335,
+      "Q8_0": 232,
+      "F16": 1,
+      "BF16": 24,
+      "IQ2_XXS": 48,
+      "IQ2_XS": 40,
+      "IQ2_S": 24,
+      "IQ3_XXS": 8,
+      "Q4_K": 127,
+      "Q6_K": 70,
+      "Q5_K": 1,
+      "IQ4_NL": 1
+    },
+    "span_bytes": {
+      "F32": 93199872,
+      "Q8_0": 323371008,
+      "F16": 65536,
+      "BF16": 70778880,
+      "IQ2_XXS": 3321888768,
+      "IQ2_XS": 3103784960,
+      "IQ2_S": 2063597568,
+      "IQ3_XXS": 822083584,
+      "Q4_K": 1000968192,
+      "Q6_K": 430080000,
+      "Q5_K": 349634560,
+      "IQ4_NL": 286064640
+    },
+    "selected_expert_weight_bytes_estimate": 290979840,
+    "examples": {
+      "blk.0.ffn_gate_inp.weight": {
+        "storage_type": "F32",
+        "shape": [
+          2048,
+          256
+        ],
+        "span_bytes": 2097152
+      },
+      "blk.0.ffn_gate_inp_shexp.weight": {
+        "storage_type": "F32",
+        "shape": [
+          2048
+        ],
+        "span_bytes": 8192
+      },
+      "blk.0.hc_attn_down_inject.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          8192,
+          260
+        ],
+        "span_bytes": 2263040
+      },
+      "blk.0.hc_attn_norm.weight": {
+        "storage_type": "F32",
+        "shape": [
+          8192
+        ],
+        "span_bytes": 32768
+      },
+      "blk.0.hc_ffn_down_inject.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          8192,
+          260
+        ],
+        "span_bytes": 2263040
+      },
+      "blk.0.hc_ffn_norm.weight": {
+        "storage_type": "F32",
+        "shape": [
+          8192
+        ],
+        "span_bytes": 32768
+      },
+      "blk.0.ssm_a": {
+        "storage_type": "F32",
+        "shape": [
+          32
+        ],
+        "span_bytes": 128
+      },
+      "blk.0.ssm_beta_alpha.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          2048,
+          64
+        ],
+        "span_bytes": 139264
+      },
+      "blk.0.ssm_conv1d.weight": {
+        "storage_type": "F32",
+        "shape": [
+          4,
+          8192
+        ],
+        "span_bytes": 131072
+      },
+      "blk.0.ssm_dt.bias": {
+        "storage_type": "F32",
+        "shape": [
+          32
+        ],
+        "span_bytes": 128
+      },
+      "blk.0.ssm_norm.weight": {
+        "storage_type": "F32",
+        "shape": [
+          128
+        ],
+        "span_bytes": 512
+      },
+      "blk.0.ffn_gate_exps.weight": {
+        "storage_type": "IQ2_XXS",
+        "shape": [
+          2048,
+          512,
+          256
+        ],
+        "span_bytes": 69206016
+      },
+      "blk.0.ffn_up_exps.weight": {
+        "storage_type": "IQ2_XXS",
+        "shape": [
+          2048,
+          512,
+          256
+        ],
+        "span_bytes": 69206016
+      },
+      "blk.0.ffn_down_exps.weight": {
+        "storage_type": "IQ2_XS",
+        "shape": [
+          512,
+          2048,
+          256
+        ],
+        "span_bytes": 77594624
+      },
+      "blk.0.ffn_down_shexp.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          512,
+          2048
+        ],
+        "span_bytes": 1114112
+      },
+      "blk.0.ffn_gate_shexp.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          2048,
+          512
+        ],
+        "span_bytes": 1114112
+      },
+      "blk.0.ffn_up_shexp.weight": {
+        "storage_type": "Q8_0",
+        "shape": [
+          2048,
+          512
+        ],
+        "span_bytes": 1114112
+      },
+      "blk.0.attn_qkv_gate.weight": {
+        "storage_type": "Q4_K",
+        "shape": [
+          2048,
+          12288
+        ],
+        "span_bytes": 14155776
+      },
+      "blk.0.ssm_out.weight": {
+        "storage_type": "Q6_K",
+        "shape": [
+          4096,
+          2048
+        ],
+        "span_bytes": 6881280
+      },
+      "blk.0.hc_attn_up.weight": {
+        "storage_type": "Q4_K",
+        "shape": [
+          256,
+          8192
+        ],
+        "span_bytes": 1179648
+      },
+      "blk.0.hc_ffn_up.weight": {
+        "storage_type": "Q4_K",
+        "shape": [
+          256,
+          8192
+        ],
+        "span_bytes": 1179648
+      },
+      "output.weight": {
+        "storage_type": "Q5_K",
+        "shape": [
+          2048,
+          248320
+        ],
+        "span_bytes": 349634560
+      }
+    }
+  },
+  {
+    "name": null,
+    "architecture": null,
+    "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+    "tensor_counts": {
+      "IQ4_NL": 1
+    },
+    "span_bytes": {
+      "IQ4_NL": 11520258048
+    },
+    "selected_expert_weight_bytes_estimate": 0,
+    "examples": {
+      "per_layer_token_embd.weight": {
+        "storage_type": "IQ4_NL",
+        "shape": [
+          128,
+          160003584
+        ],
+        "span_bytes": 11520258048
+      }
+    }
+  }
+]

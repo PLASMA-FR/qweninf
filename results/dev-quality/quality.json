@@ -1,0 +1,25 @@
+{
+  "suite": "probes",
+  "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "ctx": 8192,
+  "limit": null,
+  "scores": {
+    "stock": {
+      "tool": 1.0,
+      "math": 0.0,
+      "retrieval": 1.0,
+      "structured": 1.0
+    },
+    "plasma": {
+      "tool": 1.0,
+      "math": 0.0,
+      "retrieval": 1.0,
+      "structured": 1.0
+    }
+  },
+  "macro_average": {
+    "stock": 0.75,
+    "plasma": 0.75
+  },
+  "relative_accuracy": 1.0
+}

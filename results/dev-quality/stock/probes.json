@@ -1,0 +1,44 @@
+[
+  {
+    "task": "tool",
+    "correct": true,
+    "response": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          },
+          "id": "hEOsJB9j2v6M2ciDhYzevOc7Z05czJYQ"
+        }
+      ]
+    }
+  },
+  {
+    "task": "math",
+    "correct": false,
+    "response": {
+      "role": "assistant",
+      "content": "37\u00b2 \u2212 31\u00b2 = (37 \u2212 31)(37 + 31) = 6 \u00d7 68 = **408**"
+    }
+  },
+  {
+    "task": "retrieval",
+    "correct": true,
+    "response": {
+      "role": "assistant",
+      "content": "cedar-39571"
+    }
+  },
+  {
+    "task": "structured",
+    "correct": true,
+    "response": {
+      "role": "assistant",
+      "content": "{\"n\": 17}"
+    }
+  }
+]

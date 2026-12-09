@@ -1,0 +1,14 @@
+[Unit]
+Description=PLASMA local Qwen4 inference
+
+[Service]
+ExecStart=%h/.local/bin/plasma serve --model qwen4 --port 8080
+MemoryMax=16000000000
+MemorySwapMax=0
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
+

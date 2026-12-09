@@ -1,0 +1,110 @@
+[
+  {
+    "rows": "stock",
+    "dot": "stock",
+    "repeat": 0,
+    "dot_ns_per_2048": 243.644,
+    "row_ns_per_128": 213.349,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx2",
+    "dot": "stock",
+    "repeat": 0,
+    "dot_ns_per_2048": 145.024,
+    "row_ns_per_128": 11.289,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx512",
+    "dot": "stock",
+    "repeat": 0,
+    "dot_ns_per_2048": 136.119,
+    "row_ns_per_128": 8.37845,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "stock",
+    "dot": "vnni",
+    "repeat": 0,
+    "dot_ns_per_2048": 264.657,
+    "row_ns_per_128": 213.015,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx2",
+    "dot": "stock",
+    "repeat": 1,
+    "dot_ns_per_2048": 136.681,
+    "row_ns_per_128": 9.59976,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx512",
+    "dot": "stock",
+    "repeat": 1,
+    "dot_ns_per_2048": 137.986,
+    "row_ns_per_128": 8.42154,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "stock",
+    "dot": "vnni",
+    "repeat": 1,
+    "dot_ns_per_2048": 258.972,
+    "row_ns_per_128": 204.385,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "stock",
+    "dot": "stock",
+    "repeat": 1,
+    "dot_ns_per_2048": 140.646,
+    "row_ns_per_128": 209.707,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx512",
+    "dot": "stock",
+    "repeat": 2,
+    "dot_ns_per_2048": 136.117,
+    "row_ns_per_128": 8.40836,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "stock",
+    "dot": "vnni",
+    "repeat": 2,
+    "dot_ns_per_2048": 265.635,
+    "row_ns_per_128": 209.591,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "stock",
+    "dot": "stock",
+    "repeat": 2,
+    "dot_ns_per_2048": 153.529,
+    "row_ns_per_128": 219.859,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  },
+  {
+    "rows": "avx2",
+    "dot": "stock",
+    "repeat": 2,
+    "dot_ns_per_2048": 141.918,
+    "row_ns_per_128": 9.55817,
+    "dot_hash": "12089774373305995457",
+    "row_hash": "16569460424593165029"
+  }
+]
