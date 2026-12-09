@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 from bench import report, run_case
-from hardware import cores
+from hardware import cores, profile_hardware
 from runtime import CONFIG, LIB, atomic_json, profile_key, wide_available
 
 
@@ -53,6 +53,9 @@ def kernel_sweep():
 
 
 def optimize(args, model, cfg, out):
+    atomic_json(
+        out / "hardware.json", profile_hardware(LIB / "plasma-bandwidth", model)
+    )
     kernels, choice = kernel_sweep()
     atomic_json(out / "kernels.json", kernels)
     cases = []
@@ -104,10 +107,11 @@ def optimize(args, model, cfg, out):
         [dict(batch=b, ubatch=u) for b, u in ((128, 64), (512, 128), (512, 256))],
         [dict(repack=True)],
         [dict(prefetch="recent"), dict(prefetch="off")],
+        [dict(prefetch_depth=depth, prefetch="upstream") for depth in (4, 16, 64)],
         [dict(draft=n) for n in [1, 2, 3, 4, 5, "auto"]],
     ]
     if args.profile == "battery-saver":
-        stages[1] = [
+        stages[3] = [
             dict(threads=n, affinity="physical", poll=0)
             for n in range(1, max(2, len(physical) // 2 + 1))
         ]

@@ -268,6 +268,7 @@ def evaluate(args, model, cfg, out):
                 "kv": "f16",
                 "draft": 0,
                 "gpu_layers": 0,
+                "expert_cache_mib": 0,
                 "rows": "stock",
                 "dot": "stock",
                 "experts": "stock",

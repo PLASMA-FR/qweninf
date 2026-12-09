@@ -51,6 +51,8 @@ plasma campaign --quants UD-IQ2_XXS UD-IQ2_XS UD-IQ2_S --download \
   --output quant-campaign
 ```
 
+Run scripts/quant-inventory.py --output quant-inventory.json for a header-only survey of all pinned files. Per-tensor byte spans include alignment padding. The routed-weight estimate counts eight of 256 experts and excludes the MTP layer. It cannot predict whole-model throughput.
+
 Pass the intended reference quant explicitly and include it among the candidates. A reference that cannot run within the budget leaves automatic selection unavailable. The campaign records every failed case. It writes the measured Pareto frontier and requires an academic run, at least 20 generated tokens/s and the 98% relative-accuracy gate for a speed-qualified selection. Maximum Quality can select a slower eligible quant. Use --suite probes for a functional dry run. The Q1 formats are available by explicit selection for secondary comparisons.
 
 ## Additional experiments
@@ -58,5 +60,5 @@ Pass the intended reference quant explicitly and include it among the candidates
 * Run scripts/ablation.py with the printed installation prefix and both comparator paths for independent CPU kernel, MoE and MTP trials.
 * Run scripts/compiler-sweep.sh for GCC/Clang, AVX2/AVX-512 and LTO builds. scripts/pgo.sh trains GCC PGO on real inference, rebuilds at the same object paths and repeats the workload.
 * To experiment with Iris Xe, configure CMake with -DGGML_VULKAN=ON and the Vulkan SDK, including glslc, then build application and install to a separate prefix. Pass that install's plasma executable through PLASMA_BIN to scripts/iris-sweep.sh. It compares CPU, partial and maximum layer placement. Validate DRM accounting and sustained decode on the Latitude before using a hybrid result for acceptance.
-* CPU repacking, KV precision and context size are independently configurable in a named profile. Reduced KV precision requires paired quality results. The tuner keeps f16 KV fixed while comparing lossless settings. When enabled, upstream Flash Attention and backend support determine which KV formats the graph accepts.
+* CPU repacking, KV precision and context size are independently configurable in a named profile. Reduced KV precision requires paired quality results. The default tuner keeps f16 KV fixed while comparing lossless settings. Run plasma autotune --extended to follow this with separately memory-bounded context, KV and available GPU trials. It requires full paired academic scoring before selecting a different KV format and confirms the finalist on fresh servers. GPU measurements remain experimental pending driver-memory accounting on the laptop. When enabled, upstream Flash Attention and backend support determine which KV formats the graph accepts.
 

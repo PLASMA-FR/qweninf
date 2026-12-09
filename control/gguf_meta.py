@@ -31,7 +31,7 @@ TYPES = {
 }
 
 
-def inspect_file(path, identity_only=False):
+def inspect_file(path, identity_only=False, *, payload_file_size=None):
     with path.open("rb") as f:
         size = os.fstat(f.fileno()).st_size
 
@@ -98,6 +98,9 @@ def inspect_file(path, identity_only=False):
         if not align or align & (align - 1):
             raise ValueError("invalid alignment")
         start = (f.tell() + align - 1) // align * align
+        payload_end = size if payload_file_size is None else payload_file_size
+        if payload_end < start:
+            raise ValueError("incomplete GGUF file")
         desc.sort()
         counts = Counter()
         sizes = Counter()
@@ -106,8 +109,8 @@ def inspect_file(path, identity_only=False):
         selected = int(meta.get("qwen4exp.expert_used_count", 8))
         examples = {}
         for i, (offset, name, shape, kind) in enumerate(desc):
-            end = desc[i + 1][0] if i + 1 < len(desc) else size - start
-            if offset > end or end + start > size:
+            end = desc[i + 1][0] if i + 1 < len(desc) else payload_end - start
+            if offset > end or end + start > payload_end:
                 raise ValueError("invalid GGUF tensor offset")
             counts[kind] += 1
             sizes[kind] += end - offset

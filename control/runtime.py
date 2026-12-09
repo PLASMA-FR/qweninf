@@ -44,6 +44,8 @@ def defaults(mode):
         gpu_layers=0,
         gpu_budget=1_000_000_000,
         prefetch="upstream",
+        prefetch_depth=0,
+        expert_cache_mib=0,
         repack=False,
     )
 
@@ -154,6 +156,13 @@ def options(model, cfg, kind="plasma"):
     if not cfg["repack"]:
         cmd += ["--no-repack"]
     cmd += ["-ot", "per_layer_token_embd=CPU"]
+    cache = cfg.get("expert_cache_mib", 0)
+    if cache:
+        if not cfg["gpu_layers"] or cache * 1024**2 >= cfg["gpu_budget"]:
+            raise ValueError(
+                "expert cache requires GPU layers and space inside the GPU allocation budget"
+            )
+        cmd += ["--cpu-moe", "--moe-cache-mib", str(cache)]
     d = cfg["draft"]
     strategy = "routecrack2" if kind == "modchip" else "draft-mtp"
     cmd += ["--spec-type", strategy if d else "none"]
@@ -213,6 +222,7 @@ def spawn(exe, args, cfg, **kwargs):
         env=dict(
             os.environ,
             PLASMA_PREFETCH=cfg["prefetch"],
+            PLASMA_PREFETCH_DEPTH=str(cfg.get("prefetch_depth", 0)),
             PLASMA_GPU_BUDGET=str(cfg["gpu_budget"]),
             PLASMA_ADAPT_DRAFT="1" if cfg["draft"] == "auto" else "0",
             PLASMA_EXPERTS=cfg["experts"],

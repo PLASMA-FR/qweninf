@@ -56,6 +56,8 @@ plasma benchmark --all
 
 The release includes the pinned, unmodified stock CPU server. The first all-backend benchmark fetches and verifies the matching modchip comparator. Source installs can build stock on first use. Supply --stock and --modchip paths for offline comparisons.
 
+Use plasma autotune --extended to also compare context capacities, KV precisions and available GPU placements. This mode requires the academic suite dependencies to promote a faster compressed KV configuration.
+
 Autotuning can take hours with the default workload. It saves settings keyed to the machine, binary and quantization. --tokens, --tasks and --repeats support short exploratory runs. The hardware profile needs sustained trials before it can support a thermal-performance claim.
 
 | Profile | Behavior |

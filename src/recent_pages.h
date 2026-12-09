@@ -21,3 +21,15 @@ static bool plasma_skip_row_hint(uintptr_t address, size_t size, size_t page) {
     return false;
 }
 
+
+// Limit distinct merged read hints per call. All requested rows are still read.
+static size_t plasma_hint_limit() {
+    static const size_t limit = [] {
+        const char *value = std::getenv("PLASMA_PREFETCH_DEPTH");
+        if (!value || !*value) return SIZE_MAX;
+        char *end = nullptr;
+        const unsigned long depth = std::strtoul(value, &end, 10);
+        return !*end && depth > 0 ? static_cast<size_t>(depth) : SIZE_MAX;
+    }();
+    return limit;
+}

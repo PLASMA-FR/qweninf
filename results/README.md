@@ -5,6 +5,7 @@ All checked-in measurements were collected on an AMD EPYC 9V74 VM with no expose
 | Artifact | Contents |
 |---|---|
 | [Hardware](dev-hardware.json) | CPU, caches, block devices, detected drivers, measured memory bandwidth and direct I/O |
+| [Quantization inventory](quant-inventory.json) | Remote GGUF headers for all 21 listed variants at the pinned revision. Includes output-head precision, first-shard size and selected-expert byte estimates. |
 | [Tensor inventory](dev-tensors.json) | Original per-shard tensor types, example shapes and byte spans |
 | [First stock run](dev-stock-smoke/results.md) | 32 generated tokens, 8K context capacity |
 | [Seven-way screen](dev-comparison/results.json) | Named experiments, configuration, token digests, per-request rates and raw telemetry |

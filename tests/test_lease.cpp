@@ -1,5 +1,6 @@
 #include "vulkan_budget.h"
 #include "draft_window.h"
+#include "recent_pages.h"
 int main() {
     setenv("PLASMA_GPU_BUDGET","1024",1);
     plasma_vulkan_lease a;
@@ -16,6 +17,13 @@ int main() {
         w.proposed=k;
         w.finish(k+1,k,1000*i+100+k*10);
     }
-    return w.steps==80 ? 0 : 5;
+    if (w.steps != 80) return 5;
+    setenv("PLASMA_PREFETCH_DEPTH", "16", 1);
+    setenv("PLASMA_PREFETCH", "recent", 1);
+    if (plasma_hint_limit() != 16) return 6;
+    if (plasma_skip_row_hint(4096, 4096, 4096)) return 7;
+    if (!plasma_skip_row_hint(4096, 4096, 4096)) return 8;
+    if (plasma_skip_row_hint(8192, 8192, 4096)) return 9;
+    return 0;
 }
 

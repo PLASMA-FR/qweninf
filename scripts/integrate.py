@@ -147,3 +147,21 @@ if "plasma_skip_row_hint" not in text:
             + where,
         )
     )
+
+text = mm.read_text()
+if "plasma_hint_limit()" not in text:
+    marker = (
+        "#else\n    for (const auto & range : mr) {\n        // TODO: in a follow-up"
+    )
+    if text.count(marker) != 1 or text.count(where) != 1:
+        raise RuntimeError("upstream prefetch depth insertion point changed")
+    mm.write_text(
+        text.replace(
+            marker,
+            marker.replace(
+                "    for", "    size_t remaining = plasma_hint_limit();\n    for"
+            ),
+        ).replace(
+            where, "        if (!remaining) break;\n        --remaining;\n" + where
+        )
+    )

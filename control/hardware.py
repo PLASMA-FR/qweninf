@@ -112,6 +112,42 @@ def inventory():
     )
 
 
+def profile_hardware(bandwidth_tool, model=None):
+    info = inventory()
+    info["bandwidth"] = json.loads(
+        subprocess.check_output(
+            [bandwidth_tool, str(min(4, len(info["physical_cpus"])))]
+        )
+    )
+    if model:
+        info["model_device"] = storage_probe(model)
+    api_reports = {}
+    if info["gpu"]:
+        for name, flags in (
+            ("vulkaninfo", ["--summary"]),
+            ("clinfo", ["-l"]),
+            ("sycl-ls", []),
+            ("zeinfo", []),
+        ):
+            if info["drivers"][name]:
+                try:
+                    run = subprocess.run(
+                        [name, *flags],
+                        capture_output=True,
+                        text=True,
+                        errors="replace",
+                        timeout=20,
+                    )
+                    api_reports[name] = {
+                        "exit_code": run.returncode,
+                        "report": (run.stdout + run.stderr)[:32768],
+                    }
+                except (subprocess.TimeoutExpired, OSError) as e:
+                    api_reports[name] = {"error": str(e)}
+    info["compute_apis"] = api_reports
+    return info
+
+
 def shards(model):
     if "-00001-of-" in model.name:
         import re

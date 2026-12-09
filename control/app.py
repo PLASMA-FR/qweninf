@@ -6,9 +6,9 @@ import sys
 import time
 from pathlib import Path
 
-from bench import report, run_case, telemetry
+from bench import gpu_engine_utilization, report, run_case, telemetry
 from guard import guarded, parse_limit
-from hardware import inventory, storage_probe
+from hardware import profile_hardware
 from models import CATALOG, download, resolve
 from runtime import (
     CONFIG,
@@ -71,6 +71,18 @@ def parser():
         c.add_argument("--dot", choices=("stock", "vnni"))
         c.add_argument("--experts", choices=("stock", "direct"))
         c.add_argument("--prefetch", choices=("upstream", "recent", "off"))
+        c.add_argument(
+            "--prefetch-depth",
+            type=int,
+            choices=(0, 1, 4, 16, 64, 256),
+            help="maximum merged n-gram SSD hints per call (0 for unlimited)",
+        )
+        c.add_argument(
+            "--expert-cache-mib",
+            type=int,
+            choices=(0, 64, 128, 256, 512),
+            help="GPU cache for host-resident experts",
+        )
         c.add_argument("--engine", choices=("avx2", "avx512"))
         c.add_argument("--threads", type=positive)
         c.add_argument("--gpu-layers", type=int, choices=range(42), metavar="0..41")
@@ -97,6 +109,12 @@ def parser():
             c.add_argument("--tasks", choices=PROMPTS, nargs="+", default=list(PROMPTS))
             c.add_argument("--repeats", type=positive, default=3)
             c.add_argument("--prompt-tokens", type=int, default=0)
+        if name == "autotune":
+            c.add_argument(
+                "--extended",
+                action="store_true",
+                help="include separately scoped context, KV precision and GPU trials",
+            )
         if name == "benchmark":
             c.add_argument("--all", action="store_true")
             c.add_argument(
@@ -235,6 +253,7 @@ def run(args, model, cfg):
                     rows="stock",
                     dot="stock",
                     experts="stock",
+                    expert_cache_mib=0,
                     prefetch="upstream",
                     engine="avx2",
                     gpu_layers=0,
@@ -338,22 +357,31 @@ def main(argv=None):
         print(download(args.quant))
         return
     if args.cmd == "hardware":
-        info = inventory()
-        info["bandwidth"] = json.loads(
-            subprocess.check_output(
-                [LIB / "plasma-bandwidth", str(min(4, len(info["physical_cpus"])))]
-            )
+        info = profile_hardware(
+            LIB / "plasma-bandwidth", resolve(args.model) if args.model else None
         )
-        if args.model:
-            info["model_device"] = storage_probe(resolve(args.model))
         print(json.dumps(info, indent=2))
         return
     if args.cmd == "kernels":
         print(json.dumps(kernel_sweep(), indent=2))
         return
     if args.cmd == "monitor":
+        previous = None
         while Path(f"/proc/{args.pid}").exists():
-            print(json.dumps(telemetry(args.pid)), flush=True)
+            current = telemetry(args.pid)
+            if previous:
+                current["drm_engine_utilization_pct"] = gpu_engine_utilization(
+                    previous, current
+                )
+                if "cpu_ticks" in previous and "cpu_ticks" in current:
+                    elapsed = (current["monotonic_ns"] - previous["monotonic_ns"]) / 1e9
+                    current["cpu_core_equivalents"] = (
+                        (current["cpu_ticks"] - previous["cpu_ticks"])
+                        / os.sysconf("SC_CLK_TCK")
+                        / elapsed
+                    )
+            previous = current
+            print(json.dumps(current), flush=True)
             time.sleep(1)
         return
     selected_cfg = {}
@@ -371,6 +399,15 @@ def main(argv=None):
             args.model = selected["path"]
             selected_cfg = selected.get("configuration", {})
     model = resolve(args.model)
+    if args.cmd == "autotune" and args.extended:
+        from extended import extended_tune
+
+        return extended_tune(
+            args,
+            model,
+            sys.argv[1:] if argv is None else argv,
+            args.output or Path("plasma-runs") / time.strftime("%Y%m%d-%H%M%S"),
+        )
     prepare_comparators(args)
     cfg = load_profile(args.profile, model)
     if args.cmd != "autotune":
@@ -390,6 +427,8 @@ def main(argv=None):
         "dot",
         "experts",
         "prefetch",
+        "prefetch_depth",
+        "expert_cache_mib",
     ):
         if (v := getattr(args, key)) is not None:
             cfg[key] = v

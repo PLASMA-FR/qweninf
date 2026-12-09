@@ -46,6 +46,7 @@ def telemetry(pid):
     mem = counters(f"/proc/{pid}/smaps_rollup")
     group = cgroup(pid)
     return dict(
+        monotonic_ns=time.monotonic_ns(),
         rss_bytes=mem.get("Rss", 0) * 1024,
         pss_bytes=mem.get("Pss", 0) * 1024,
         charged_bytes=integer(group / "memory.current"),
@@ -63,6 +64,28 @@ def telemetry(pid):
         },
         **process_stat(pid),
     )
+
+
+def gpu_engine_utilization(first, last):
+    elapsed = last["monotonic_ns"] - first["monotonic_ns"]
+    if elapsed <= 0:
+        return {}
+    usage = {}
+    for client in first["drm_clients"].keys() & last["drm_clients"].keys():
+        old, new = first["drm_clients"][client], last["drm_clients"][client]
+        for name, counter in new.items():
+            if (
+                not name.startswith("drm-engine-")
+                or not counter.endswith(" ns")
+                or name not in old
+            ):
+                continue
+            engine = name.removeprefix("drm-engine-")
+            capacity = int(new.get("drm-engine-capacity-" + engine, "1"))
+            delta = int(counter.split()[0]) - int(old[name].split()[0])
+            if delta >= 0 and capacity > 0:
+                usage[f"{client}/{engine}"] = 100 * delta / (elapsed * capacity)
+    return usage
 
 
 def build_prompt(port, kind, used):
@@ -167,6 +190,8 @@ def trial(port, pid, kind, count, prompt_tokens, seed):
         output_sha256=hashlib.sha256(json.dumps(ids).encode()).hexdigest(),
         rss_peak=max(s["rss_bytes"] for s in samples),
         rss_mean=statistics.mean(s["rss_bytes"] for s in samples),
+        pss_mean=statistics.mean(s["pss_bytes"] for s in samples),
+        drm_engine_utilization_pct=gpu_engine_utilization(first, last),
         pss_peak=max(s["pss_bytes"] for s in samples),
         cgroup_sampled_peak=max(s["charged_bytes"] for s in samples),
         read_bytes=last["read_bytes"] - first["read_bytes"],
