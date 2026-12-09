@@ -399,6 +399,10 @@ def main(argv=None):
             args.model = selected["path"]
             selected_cfg = selected.get("configuration", {})
     model = resolve(args.model)
+    if args.cmd == "autotune" and args.profile == "lossless":
+        raise ValueError(
+            "the lossless profile has fixed reference numerical settings; select a performance profile for tuning"
+        )
     if args.cmd == "autotune" and args.extended:
         from extended import extended_tune
 
@@ -432,6 +436,21 @@ def main(argv=None):
     ):
         if (v := getattr(args, key)) is not None:
             cfg[key] = v
+    if args.profile == "lossless":
+        required = {
+            "draft": 0,
+            "kv": "f16",
+            "engine": "avx2",
+            "gpu_layers": 0,
+            "rows": "stock",
+            "dot": "stock",
+            "experts": "stock",
+            "expert_cache_mib": 0,
+        }
+        if any(cfg[k] != v for k, v in required.items()):
+            raise ValueError(
+                "lossless requires CPU reference kernels, f16 KV and disabled drafting"
+            )
     # Leave headroom for each non-imported Vulkan buffer outside the CPU boundary.
     cpu_budget = args.ram_limit - (cfg["gpu_budget"] if cfg["gpu_layers"] else 0)
     if cpu_budget <= 0:

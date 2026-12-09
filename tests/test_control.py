@@ -27,6 +27,19 @@ class ControlTests(unittest.TestCase):
             [Path("a-00001-of-00002.gguf"), Path("a-00002-of-00002.gguf")],
         )
 
+    def test_lossless_profile_is_independent_of_tuning(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(runtime, "CONFIG", Path(tmp)),
+        ):
+            runtime.atomic_json(
+                Path(tmp) / "profiles/lossless.json", {"draft": 4, "kv": "q4_0"}
+            )
+            cfg = runtime.load_profile("lossless", Path("unloaded-model"))
+            self.assertEqual(
+                (cfg["draft"], cfg["kv"], cfg["experts"]), (0, "f16", "stock")
+            )
+
     def test_engine_utilization(self):
         from bench import gpu_engine_utilization
 

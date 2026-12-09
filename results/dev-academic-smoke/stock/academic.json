@@ -1,0 +1,8 @@
+{
+  "mmlu_pro_math": 0.0,
+  "gsm8k": 1.0,
+  "minerva_math500": 1.0,
+  "ifeval": 0.0,
+  "humaneval": 1,
+  "mbpp": 1
+}

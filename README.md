@@ -67,6 +67,8 @@ Autotuning can take hours with the default workload. It saves settings keyed to 
 | maximum-quality | A completed academic campaign selects the highest measured quality among candidates passing its gates. Before that, pass the intended quant explicitly. |
 | battery-saver | Uses fewer threads and disables busy polling. The tuner uses RAPL power where exposed. |
 
+For reference numerical behavior, use --profile lossless. It fixes CPU reference kernels, f16 KV and disabled drafting, independent of saved tuning results. The development six-item academic smoke test scored 3/6 with the tuned depth-two configuration and 4/6 with stock. [Paired scores](results/dev-academic-smoke/quality.json)
+
 Custom profiles are JSON files under ~/.config/plasma/profiles. For example, save the following as quiet.json, then pass --profile quiet. Set XDG_CONFIG_HOME to relocate profiles. Source tree parameter definitions are in control/runtime.py.
 
 ```json

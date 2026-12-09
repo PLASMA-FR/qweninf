@@ -81,6 +81,8 @@ def load_profile(name, model):
     if not re.fullmatch("[a-z0-9_-]+", name):
         raise ValueError("invalid profile name")
     cfg = defaults(name)
+    if name == "lossless":
+        return cfg
     custom = CONFIG / "profiles" / (name + ".json")
     if custom.exists():
         vals = json.loads(custom.read_text())

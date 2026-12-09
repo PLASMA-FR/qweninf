@@ -1,0 +1,55 @@
+{
+  "suite": "academic",
+  "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "ctx": 8192,
+  "limit": 1,
+  "selected_tasks": [
+    "mmlu_pro_math",
+    "gsm8k",
+    "minerva_math500",
+    "ifeval",
+    "humaneval",
+    "mbpp"
+  ],
+  "configuration": {
+    "threads": 4,
+    "affinity": "physical",
+    "engine": "avx2",
+    "experts": "direct",
+    "draft": 2,
+    "rows": "stock",
+    "dot": "stock",
+    "ctx": 8192,
+    "batch": 256,
+    "ubatch": 128,
+    "kv": "f16",
+    "poll": 50,
+    "gpu_layers": 0,
+    "gpu_budget": 1000000000,
+    "prefetch": "upstream",
+    "repack": false
+  },
+  "scores": {
+    "stock": {
+      "mmlu_pro_math": 0.0,
+      "gsm8k": 1.0,
+      "minerva_math500": 1.0,
+      "ifeval": 0.0,
+      "humaneval": 1,
+      "mbpp": 1
+    },
+    "plasma": {
+      "mmlu_pro_math": 0.0,
+      "gsm8k": 1.0,
+      "minerva_math500": 0.0,
+      "ifeval": 0.0,
+      "humaneval": 1,
+      "mbpp": 1
+    }
+  },
+  "macro_average": {
+    "stock": 0.6666666666666666,
+    "plasma": 0.5
+  },
+  "relative_accuracy": 0.75
+}
