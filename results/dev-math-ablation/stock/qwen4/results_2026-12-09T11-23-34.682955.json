@@ -1,0 +1,134 @@
+{
+  "results": {
+    "minerva_math500": {
+      "name": "minerva_math500",
+      "alias": "minerva_math500",
+      "sample_len": 1,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": "N/A",
+      "math_verify,none": 1.0,
+      "math_verify_stderr,none": "N/A"
+    }
+  },
+  "group_subtasks": {},
+  "configs": {
+    "minerva_math500": {
+      "task": "minerva_math500",
+      "dataset_path": "HuggingFaceH4/MATH-500",
+      "dataset_name": "default",
+      "test_split": "test",
+      "process_docs": "def process_docs(dataset: datasets.Dataset) -> datasets.Dataset:\n    def _process_doc(doc: dict) -> dict:\n        out_doc = {\n            \"problem\": doc[\"problem\"],\n            \"solution\": doc[\"solution\"],\n            \"answer\": normalize_final_answer(\n                remove_boxed(last_boxed_only_string(doc[\"solution\"]))\n            ),\n        }\n        if getattr(doc, \"few_shot\", None) is not None:\n            out_doc[\"few_shot\"] = True\n        return out_doc\n\n    return dataset.map(_process_doc)\n",
+      "doc_to_text": "def doc_to_text(doc: dict) -> str:\n    return \"Problem:\" + \"\\n\" + doc[\"problem\"] + \"\\n\\n\" + \"Solution:\"\n",
+      "doc_to_target": "{{answer if few_shot is undefined else solution}}",
+      "unsafe_code": false,
+      "process_results": "def process_results(doc: dict, results: list[str]) -> dict[str, int]:\n    candidates = results[0]\n\n    unnormalized_answer = get_unnormalized_answer(candidates)\n    answer = normalize_final_answer(unnormalized_answer)\n\n    if is_equiv(answer, doc[\"answer\"]):\n        retval = 1\n    else:\n        retval = 0\n\n    # math_verify\n    _mvres = verify(\n        gold=parse(doc[\"solution\"]),\n        target=parse(candidates),\n    )\n    mathval = 1 if _mvres else 0\n\n    res = {\n        \"exact_match\": retval,\n        \"math_verify\": mathval,\n    }\n    return res\n",
+      "description": "",
+      "target_delimiter": " ",
+      "fewshot_delimiter": "\n\n",
+      "fewshot_config": {
+        "sampler": "first_n",
+        "split": null,
+        "process_docs": "<function process_docs at 0x7f58efc54b80>",
+        "fewshot_indices": null,
+        "samples": "<function list_fewshot_samples at 0x7f58ee5102c0>",
+        "doc_to_text": "<function doc_to_text at 0x7f58ee96c860>",
+        "doc_to_choice": null,
+        "doc_to_target": "{{answer if few_shot is undefined else solution}}",
+        "gen_prefix": null,
+        "fewshot_delimiter": "\n\n",
+        "target_delimiter": " "
+      },
+      "num_fewshot": 4,
+      "metric_list": [
+        {
+          "metric": "exact_match",
+          "aggregation": "mean",
+          "higher_is_better": true
+        },
+        {
+          "metric": "math_verify",
+          "aggregation": "mean",
+          "higher_is_better": true
+        }
+      ],
+      "output_type": "generate_until",
+      "generation_kwargs": {
+        "until": [
+          "Problem:"
+        ],
+        "do_sample": false,
+        "temperature": 0.0
+      },
+      "repeats": 1,
+      "should_decontaminate": false,
+      "metadata": {
+        "version": 3.1,
+        "model": "qwen4",
+        "base_url": "http://127.0.0.1:58649/v1/completions",
+        "tokenizer_backend": "none",
+        "tokenized_requests": false,
+        "num_concurrent": 1,
+        "max_length": 8192,
+        "config_source": "/workspace/scratch/eval/lib/python3.12/site-packages/lm_eval/tasks/minerva_math/minerva_math500.yaml"
+      }
+    }
+  },
+  "versions": {
+    "minerva_math500": 3.1
+  },
+  "n-shot": {
+    "minerva_math500": 4
+  },
+  "higher_is_better": {
+    "minerva_math500": {
+      "exact_match": true,
+      "math_verify": true
+    }
+  },
+  "n-samples": {
+    "minerva_math500": {
+      "original": 500,
+      "effective": 1
+    }
+  },
+  "config": {
+    "model": "local-completions",
+    "model_args": {
+      "model": "qwen4",
+      "base_url": "http://127.0.0.1:58649/v1/completions",
+      "tokenizer_backend": "none",
+      "tokenized_requests": false,
+      "num_concurrent": 1,
+      "max_length": 8192
+    },
+    "batch_size": "1",
+    "batch_sizes": [],
+    "device": "cuda:0",
+    "use_cache": null,
+    "limit": 1.0,
+    "bootstrap_iters": 100000,
+    "gen_kwargs": {},
+    "random_seed": 42,
+    "numpy_seed": 42,
+    "torch_seed": 42,
+    "fewshot_seed": 42
+  },
+  "git_hash": "3fbf5f0",
+  "date": 1796815377.0801787,
+  "pretty_env_info": "N/A (torch not installed)",
+  "transformers_version": "N/A",
+  "lm_eval_version": "0.4.14.dev0",
+  "upper_git_hash": null,
+  "task_hashes": {
+    "minerva_math500": "cebd28a77b6b5fab8df2ae490bb9f9951f5751df0f384520385818cc6b1ac5f1"
+  },
+  "model_source": "local-completions",
+  "model_name": "qwen4",
+  "model_name_sanitized": "qwen4",
+  "system_instruction": null,
+  "system_instruction_sha": null,
+  "fewshot_as_multiturn": null,
+  "chat_template": null,
+  "chat_template_sha": null,
+  "total_evaluation_time_seconds": "42.886027220000415"
+}
