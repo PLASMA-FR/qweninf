@@ -33,6 +33,12 @@ def defaults(mode):
         affinity="physical",
         engine="avx2",
         experts="stock",
+        verify="stock",
+        draft_vocab=0,
+        xe_kernel="stock",
+        cpu_moe=False,
+        trace=False,
+        flash="auto",
         draft=0,
         rows="stock",
         dot="stock",
@@ -68,7 +74,7 @@ def profile_key(model):
         read(cgroup() / "cpu.max"),
         [
             (str(p), p.stat().st_size, p.stat().st_mtime_ns)
-            for p in [binary, LIB / "avx512/llama-server"]
+            for p in [binary, LIB / "avx512/llama-server", LIB / "vulkan/llama-server"]
             if p.exists()
         ],
     ]
@@ -153,18 +159,24 @@ def options(model, cfg, kind="plasma"):
         "--min-p",
         "0",
     ]
+    if cfg.get("flash", "auto") != "auto":
+        cmd += ["--flash-attn", cfg["flash"]]
     cmd += ["--load-mode", "mmap", "--lazy-mode", "on"]
     cmd += ["--device", "Vulkan0" if cfg["gpu_layers"] else "none"]
     if not cfg["repack"]:
         cmd += ["--no-repack"]
     cmd += ["-ot", "per_layer_token_embd=CPU"]
+    if cfg.get("cpu_moe") and cfg["gpu_layers"]:
+        cmd.append("--cpu-moe")
     cache = cfg.get("expert_cache_mib", 0)
     if cache:
         if not cfg["gpu_layers"] or cache * 1024**2 >= cfg["gpu_budget"]:
             raise ValueError(
                 "expert cache requires GPU layers and space inside the GPU allocation budget"
             )
-        cmd += ["--cpu-moe", "--moe-cache-mib", str(cache)]
+        if "--cpu-moe" not in cmd:
+            cmd.append("--cpu-moe")
+        cmd += ["--moe-cache-mib", str(cache)]
     d = cfg["draft"]
     strategy = "routecrack2" if kind == "modchip" else "draft-mtp"
     cmd += ["--spec-type", strategy if d else "none"]
@@ -194,6 +206,11 @@ def wide_available():
 
 def executable(exe, cfg):
     exe = Path(exe)
+    if cfg["gpu_layers"] and exe.parent == LIB:
+        if cfg["engine"] != "avx2":
+            raise ValueError("select --engine avx2 for the Vulkan backend")
+        vulkan = LIB / "vulkan" / exe.name
+        return vulkan if vulkan.is_file() else exe
     if (
         cfg["engine"] == "avx512"
         and exe.parent == LIB
@@ -207,8 +224,88 @@ def executable(exe, cfg):
     return exe
 
 
+def check_vulkan_device(line):
+    name = line.lower()
+    if (
+        not name.startswith("vulkan0:")
+        or "intel" not in name
+        or any(
+            token in name
+            for token in ("llvmpipe", "lavapipe", "swiftshader", "software")
+        )
+    ):
+        raise RuntimeError(
+            f"expected an Intel Vulkan0 device, found {line or 'no Vulkan backend'}"
+        )
+
+
 def spawn(exe, args, cfg, **kwargs):
     exe = executable(exe, cfg)
+    env = dict(os.environ)
+    for key in (
+        # The upstream server offers synthetic acceptance for testing. It must
+        # never replace target sampling in an inherited shell environment.
+        "LLAMA_ARG_SPEC_SYNTH_LEN",
+        "LLAMA_ARG_SPEC_SYNTH_RATES",
+        "LLAMA_ARG_SPEC_DRAFT_SAMPLING",
+        "PLASMA_INTEL_ONLY",
+        "PLASMA_XE_HEADER",
+        "PLASMA_XE_WG",
+        "PLASMA_TRACE",
+    ):
+        env.pop(key, None)
+    env.pop("PLASMA_DRAFT_VOCAB", None)
+    if cfg.get("draft_vocab") and cfg["draft"]:
+        env["PLASMA_DRAFT_VOCAB"] = str(cfg["draft_vocab"])
+    if cfg.get("trace"):
+        env["PLASMA_TRACE"] = "1"
+    if cfg.get("dot") == "vnni":
+        features = (read("/proc/cpuinfo") or "").split("\n\n")[0].split()
+        if not {
+            "avx512_vnni",
+            "avx512vbmi",
+            "avx512bw",
+            "avx512dq",
+            "f16c",
+            "fma",
+        }.issubset(features):
+            raise ValueError(
+                "IQ2 kernels require AVX-512 VBMI, VNNI, BW, DQ, FMA and F16C"
+            )
+    if cfg.get("verify") == "fused":
+        features = (read("/proc/cpuinfo") or "").split("\n\n")[0].split()
+        if not all(
+            f in features
+            for f in ("avx512_vnni", "avx512bw", "avx512dq", "fma", "f16c")
+        ):
+            raise ValueError(
+                "fused verification requires AVX-512 VNNI, BW, DQ, FMA and F16C"
+            )
+    if cfg["gpu_layers"]:
+        env["PLASMA_INTEL_ONLY"] = "1"
+        # Query the selected executable. A CPU-only build can otherwise accept
+        # -ngl, warn and silently execute the entire benchmark on the CPU.
+        listing = subprocess.run(
+            [exe, "--list-devices"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=30,
+            check=True,
+        )
+        device = next(
+            (
+                s.strip()
+                for s in listing.stdout.splitlines()
+                if s.strip().startswith("Vulkan0:")
+            ),
+            "",
+        )
+        check_vulkan_device(device)
+        kernel = cfg.get("xe_kernel", "stock")
+        if kernel != "stock":
+            env["PLASMA_XE_HEADER"] = "1"
+            env["PLASMA_XE_WG"] = kernel
     physical, logical = cores()
     mask = (physical if cfg["affinity"] == "physical" else logical)[: cfg["threads"]]
     return subprocess.Popen(
@@ -222,7 +319,8 @@ def spawn(exe, args, cfg, **kwargs):
             *args,
         ],
         env=dict(
-            os.environ,
+            env,
+            PLASMA_VERIFY=cfg.get("verify", "stock"),
             PLASMA_PREFETCH=cfg["prefetch"],
             PLASMA_PREFETCH_DEPTH=str(cfg.get("prefetch_depth", 0)),
             PLASMA_GPU_BUDGET=str(cfg["gpu_budget"]),

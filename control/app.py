@@ -35,6 +35,9 @@ def positive(s):
 def parser():
     p = argparse.ArgumentParser(prog="plasma")
     subs = p.add_subparsers(dest="cmd", required=True)
+    compare = subs.add_parser("compare")
+    for field in ("before", "after", "output"):
+        compare.add_argument("--" + field, type=Path, required=True)
     ins = subs.add_parser("inspect")
     ins.add_argument("--model", default="qwen4")
     h = subs.add_parser("hardware")
@@ -54,6 +57,12 @@ def parser():
     suite.add_argument("--stock", type=Path, required=True)
     suite.add_argument("--modchip", type=Path, required=True)
     suite.add_argument("--suite", choices=("academic", "probes"), default="academic")
+    suite.add_argument(
+        "--minimum-seconds",
+        type=positive,
+        default=1200,
+        help="decode time for speed finalist confirmation",
+    )
     suite.add_argument("--tokens", type=positive, default=256)
     suite.add_argument("--repeats", type=positive, default=3)
     suite.add_argument("--output", type=Path, required=True)
@@ -83,9 +92,19 @@ def parser():
             choices=(0, 64, 128, 256, 512),
             help="GPU cache for host-resident experts",
         )
+        c.add_argument(
+            "--draft-vocab",
+            type=int,
+            choices=(0, 32768, 65536, 131072),
+            help="CPU MTP proposal vocabulary prefix (0 for full vocabulary)",
+        )
+        c.add_argument("--verify", choices=("stock", "fused"))
+        c.add_argument("--xe-kernel", choices=("stock", "packed", "subgroup", "large"))
+        c.add_argument("--flash", choices=("auto", "on", "off"))
         c.add_argument("--engine", choices=("avx2", "avx512"))
         c.add_argument("--threads", type=positive)
-        c.add_argument("--gpu-layers", type=int, choices=range(42), metavar="0..41")
+        c.add_argument("--gpu-layers", type=int, choices=range(43), metavar="0..42")
+        c.add_argument("--cpu-moe", action=argparse.BooleanOptionalAction, default=None)
         c.add_argument("--gpu-budget", type=parse_limit)
         c.add_argument(
             "--draft",
@@ -116,12 +135,18 @@ def parser():
                 help="include separately scoped context, KV precision and GPU trials",
             )
         if name == "benchmark":
+            c.add_argument(
+                "--trace",
+                action="store_true",
+                default=None,
+                help="record CPU phase timing and routed matrix bytes",
+            )
             c.add_argument("--all", action="store_true")
             c.add_argument(
                 "--minimum-seconds",
                 type=positive,
                 default=0,
-                help="keep each process generating for at least this long",
+                help="minimum pooled decode seconds excluding prefill and TTFT",
             )
             c.add_argument("--contexts", type=positive, nargs="+")
             c.add_argument(
@@ -253,6 +278,11 @@ def run(args, model, cfg):
                     rows="stock",
                     dot="stock",
                     experts="stock",
+                    verify="stock",
+                    draft_vocab=0,
+                    trace=False,
+                    xe_kernel="stock",
+                    cpu_moe=False,
                     expert_cache_mib=0,
                     prefetch="upstream",
                     engine="avx2",
@@ -329,7 +359,11 @@ def prepare_comparators(args):
             if not path.is_file():
                 path = cache / "stock-build/bin/llama-server"
         else:
-            path = cache / ("llama-server-modchip-linux-x86_64-" + variant)
+            path = (
+                cache
+                / "modchip-4.1.0"
+                / ("llama-server-modchip-linux-x86_64-" + variant)
+            )
         if not path.is_file():
             subprocess.run([LIB / "build-comparators.sh", cache, kind], check=True)
         setattr(args, kind, path)
@@ -337,6 +371,10 @@ def prepare_comparators(args):
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.cmd == "compare":
+        from comparison import write_report
+
+        return write_report(args)
     if args.cmd == "campaign":
         from campaign import campaign
 
@@ -422,6 +460,7 @@ def main(argv=None):
         "draft",
         "gpu_layers",
         "gpu_budget",
+        "cpu_moe",
         "engine",
         "batch",
         "ubatch",
@@ -430,11 +469,16 @@ def main(argv=None):
         "rows",
         "dot",
         "experts",
+        "verify",
+        "draft_vocab",
+        "trace",
+        "xe_kernel",
+        "flash",
         "prefetch",
         "prefetch_depth",
         "expert_cache_mib",
     ):
-        if (v := getattr(args, key)) is not None:
+        if (v := getattr(args, key, None)) is not None:
             cfg[key] = v
     if args.profile == "lossless":
         required = {
@@ -445,12 +489,20 @@ def main(argv=None):
             "rows": "stock",
             "dot": "stock",
             "experts": "stock",
+            "verify": "stock",
+            "flash": "auto",
             "expert_cache_mib": 0,
         }
         if any(cfg[k] != v for k, v in required.items()):
             raise ValueError(
                 "lossless requires CPU reference kernels, f16 KV and disabled drafting"
             )
+    if cfg["draft_vocab"] and (cfg["gpu_layers"] or not cfg["draft"] or cfg["repack"]):
+        raise ValueError("--draft-vocab requires CPU MTP without repacking")
+    if cfg["xe_kernel"] != "stock" and not cfg["gpu_layers"]:
+        raise ValueError("--xe-kernel requires --gpu-layers")
+    if cfg["trace"] and cfg["gpu_layers"]:
+        raise ValueError("--trace requires CPU placement")
     # Leave headroom for each non-imported Vulkan buffer outside the CPU boundary.
     cpu_budget = args.ram_limit - (cfg["gpu_budget"] if cfg["gpu_layers"] else 0)
     if cpu_budget <= 0:

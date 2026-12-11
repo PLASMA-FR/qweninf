@@ -1,7 +1,6 @@
 """Run comparators and rank measured official quantizations on this machine."""
 
 import json
-import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -104,6 +103,47 @@ def campaign(args):
             quality = json.loads((folder / "quality" / "quality.json").read_text())
             cases = json.loads((folder / "bench" / "results.json").read_text())["cases"]
             measured = next(c for c in cases if c["backend"] == "plasma")
+            if quality["configuration"] != measured["config"]:
+                raise RuntimeError("quality and benchmark configurations disagree")
+            screen = measured["aggregate"]["generation_tps"]
+            sustained = False
+            if (
+                args.suite == "academic"
+                and screen >= 20
+                and (quality["relative_accuracy"] or 0) >= 0.98
+            ):
+                # Only prospective speed winners need the extra thermal run.
+                folder_thermal = folder / "sustained"
+                subprocess.run(
+                    cli
+                    + [
+                        "benchmark",
+                        *shared,
+                        "--minimum-seconds",
+                        str(args.minimum_seconds),
+                        "--tokens",
+                        str(max(args.tokens, 256)),
+                        "--repeats",
+                        str(max(args.repeats, 3)),
+                        "--output",
+                        str(folder_thermal),
+                    ],
+                    check=True,
+                )
+                confirm = json.loads((folder_thermal / "results.json").read_text())[
+                    "cases"
+                ][0]
+                if (
+                    confirm["config"] != measured["config"]
+                    or confirm["binary_sha256"] != measured["binary_sha256"]
+                ):
+                    raise RuntimeError(
+                        "changed configuration during sustained confirmation"
+                    )
+                measured = confirm
+                sustained = (
+                    measured["aggregate"]["decode_seconds"] >= args.minimum_seconds
+                )
             rows = measured["trials"]
             points.append(
                 dict(
@@ -111,7 +151,11 @@ def campaign(args):
                     configuration=measured["config"],
                     path=str(model),
                     machine_model_key=profile_key(model),
-                    tps=statistics.harmonic_mean(r["tg_tps"] for r in rows),
+                    tps=measured["aggregate"]["generation_tps"],
+                    screening_tps=screen,
+                    confirmed_duration=sustained,
+                    decode_seconds=measured["aggregate"]["decode_seconds"],
+                    final_round_tps=measured["aggregate"]["repeat_tps"][-1],
                     accuracy=quality["macro_average"]["plasma"],
                     relative=quality["relative_accuracy"],
                     peak_pss=max(r["pss_peak"] for r in rows),
@@ -135,7 +179,11 @@ def campaign(args):
     ]
     # Only the academic suite can select a deployment model automatically.
     chosen = {}
-    eligible = [p for p in quality_eligible if p["tps"] >= 20]
+    eligible = [
+        p
+        for p in quality_eligible
+        if p["tps"] >= 20 and p["confirmed_duration"] and p["final_round_tps"] >= 20
+    ]
     if args.suite == "academic" and quality_eligible:
         chosen["maximum-quality"] = max(
             quality_eligible, key=lambda p: (p["accuracy"], -p["peak_pss"])

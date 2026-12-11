@@ -4,7 +4,6 @@ import json
 import statistics
 import subprocess
 import sys
-from pathlib import Path
 
 from hardware import inventory
 from runtime import CONFIG, LIB, atomic_json, load_profile, profile_key
@@ -32,6 +31,15 @@ def extended_tune(args, model, argv, out):
 
     def flags(cfg):
         return [
+            "--engine",
+            cfg["engine"],
+            "--xe-kernel",
+            cfg["xe_kernel"],
+            "--draft-vocab",
+            str(cfg["draft_vocab"]),
+            "--flash",
+            cfg["flash"],
+            "--cpu-moe" if cfg["cpu_moe"] else "--no-cpu-moe",
             "--ctx",
             str(cfg["ctx"]),
             "--kv",
@@ -89,15 +97,45 @@ def extended_tune(args, model, argv, out):
         [{"ctx": ctx} for ctx in (minimum_ctx, 16384, 32768) if ctx >= minimum_ctx],
         [{"kv": kind} for kind in ("f16", "q8_0", "q4_0")],
     ]
+    stages.append([{"flash": mode} for mode in ("auto", "on", "off")])
     if inventory()["gpu"]:
         stages.append(
-            [{"gpu_layers": n} for n in (1, 4, 8, 20, 41)]
-            + [{"gpu_layers": 41, "expert_cache_mib": size} for size in (64, 256, 512)]
+            [
+                dict(gpu_layers=n, engine="avx2", gpu_budget=budget)
+                for n, budget in (
+                    (1, 1_000_000_000),
+                    (4, 2_000_000_000),
+                    (8, 3_000_000_000),
+                    (20, 7_000_000_000),
+                    (42, 14_000_000_000),
+                )
+            ]
+            + [
+                dict(
+                    gpu_layers=42,
+                    engine="avx2",
+                    cpu_moe=True,
+                    gpu_budget=3_500_000_000,
+                    xe_kernel=kernel,
+                )
+                for kernel in ("stock", "packed", "subgroup", "large")
+            ]
+            + [
+                dict(
+                    gpu_layers=42,
+                    engine="avx2",
+                    expert_cache_mib=size,
+                    gpu_budget=4_000_000_000,
+                )
+                for size in (64, 256, 512)
+            ]
         )
     for stage in stages:
         incumbent = best["config"]
         for change in stage:
             cfg = {**incumbent, **change}
+            if cfg["gpu_layers"]:
+                cfg["draft_vocab"] = 0
             if cfg == incumbent:
                 continue
             row = measure(cfg)

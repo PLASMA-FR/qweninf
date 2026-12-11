@@ -7,7 +7,7 @@
 
 int main() {
     uint64_t hash = 14695981039346656037ULL;
-    for (int nt : {1,3}) for (int act_rows : {1,4}) for (int threads : {1,3,4}) {
+    for (int nt : {1,2,3,6,7}) for (int act_rows : {1,4}) for (int threads : {1,3,4}) {
         auto *ctx=ggml_init({8u << 20,nullptr,false});
         constexpr int width=256, rows=37, experts=6, selected=4;
         auto *w=ggml_new_tensor_3d(ctx,GGML_TYPE_Q4_0,width,rows,experts);
@@ -20,7 +20,10 @@ int main() {
         auto *in=static_cast<float *>(x->data);
         for (int i=0; i<ggml_nelements(x); ++i) in[i]=(int(rng()%255)-127)*.03125f;
         int32_t indices[]={5,1,5,-1};
-        for (int i=0; i<nt; ++i) memcpy(static_cast<int32_t *>(ids->data)+i*selected,indices,sizeof(indices));
+        for (int i=0; i<nt; ++i) {
+            indices[1] = (i + 1) % experts;
+            memcpy(static_cast<int32_t *>(ids->data)+i*selected,indices,sizeof(indices));
+        }
         auto *y=ggml_mul_mat_id(ctx,w,x,ids);
         auto *graph=ggml_new_graph(ctx);
         ggml_build_forward_expand(graph,y);

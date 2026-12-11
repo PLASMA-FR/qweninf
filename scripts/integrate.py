@@ -165,3 +165,276 @@ if "plasma_hint_limit()" not in text:
             where, "        if (!remaining) break;\n        --remaining;\n" + where
         )
     )
+
+
+def rewrite_once(path, marker, substitutions):
+    content = path.read_text()
+    if marker in content:
+        return
+    for source, replacement in substitutions:
+        if content.count(source) != 1:
+            raise RuntimeError(f"unexpected integration point {source!r} in {path}")
+        content = content.replace(source, replacement)
+    path.write_text(content)
+
+
+copy_changed(root / "src/decode_trace.h", cpu.with_name("decode_trace.h"))
+graph = "static thread_ret_t ggml_graph_compute_thread(void * data) {"
+before = "        // TODO: move fused-op detection into ggml_graph_plan"
+barrier = """        if (node_n + 1 < cgraph->n_nodes) {
+            ggml_barrier(state->threadpool);
+        }
+    }"""
+rewrite_once(
+    cpu,
+    "plasma_emit_trace(stats, width)",
+    [
+        (
+            graph,
+            graph
+            + """
+    const bool tracing = plasma_trace && ((struct ggml_compute_state *) data)->ith == 0;
+    struct plasma_measure stats[PL_COUNT] = {0};
+    int width = 0;""",
+        ),
+        (
+            before,
+            """        int category = 0;
+        int64_t start_us = 0;
+        if (tracing) {
+            if (node->op == GGML_OP_MUL_MAT_ID) width = (int) node->src[2]->ne[1];
+            category = plasma_measure_node(stats, node);
+            start_us = ggml_time_us();
+        }
+"""
+            + before,
+        ),
+        (
+            barrier,
+            barrier.removesuffix("    }")
+            + """        if (tracing) stats[category].us += ggml_time_us() - start_us;
+    }
+    if (tracing) plasma_emit_trace(stats, width);""",
+        ),
+    ],
+)
+
+chunk = "static void ggml_compute_forward_mul_mat_one_chunk("
+stride = "    const size_t src1_col_stride = src1_cont || src1->type != vec_dot_type ? row_size : nb11;"
+rewrite_once(
+    cpu,
+    "extern bool plasma_verify(",
+    [
+        (
+            chunk,
+            """#include "decode_trace.h"
+
+extern bool plasma_verify(struct ggml_tensor *, const void *, size_t, int64_t, int64_t);
+
+"""
+            + chunk,
+        ),
+        (
+            stride,
+            stride
+            + """
+
+    if (!params->use_ref && ne12 == 1 && ne13 == 1 && ne02 == 1 && ne03 == 1 &&
+        ir1_start == 0 && ir1_end == ne11 && ne11 >= 2 && ne11 <= 6 &&
+        (type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K || type == GGML_TYPE_Q6_K) &&
+        plasma_verify(dst, wdata, src1_col_stride, ir0_start, ir0_end)) {
+        return;
+    }""",
+        ),
+    ],
+)
+
+# Select specialization constants only for the Intel integrated Xe-LP device.
+# The original full-precision reduction and CPU paths remain available.
+shader_dir = vk / "vulkan-shaders"
+copy_changed(root / "src/xe_header.glsl", shader_dir / "xe_header.glsl")
+for name in ("q4_k", "q5_k"):
+    shader = shader_dir / f"mul_mat_vec_{name}.comp"
+    begin = "        const FLOAT_TYPEV2 dm = FLOAT_TYPEV2(data_a[ib0 + i].dm);"
+    end = "        const uint32_t scale_0_4_l ="
+    code = shader.read_text()
+    if "PLASMA_XE_HEADER" in code:
+        continue
+    original = code[code.index(begin) : code.index(end)]
+    new = (
+        """        FLOAT_TYPEV2 dm;
+        uint32_t scale0_u32, scale4_u32, scale8_u32;
+        if (PLASMA_XE_HEADER != 0) {
+            const uvec4 info = xe_load_header(ib0 + i, v_im);
+            dm = FLOAT_TYPEV2(unpackHalf2x16(info.x));
+            scale0_u32 = info.y;
+            scale4_u32 = info.z;
+            scale8_u32 = info.w;
+        } else {
+"""
+        + original.replace("const FLOAT_TYPEV2 ", "").replace("const uint32_t ", "")
+        + "        }\n"
+    )
+    base = '#include "mul_mat_vec_base.glsl"'
+    rewrite_once(
+        shader,
+        "PLASMA_XE_HEADER",
+        [(base, base + '\n#include "xe_header.glsl"'), (original, new)],
+    )
+
+pipeline = vk / "ggml-vulkan.cpp"
+code = pipeline.read_text()
+if "plasma_xe_header" not in code:
+    lines = [
+        s
+        for s in code.splitlines()
+        if "pipeline_dequant_mul_mat_vec_f" in s
+        and "[i]" in s
+        and ("[GGML_TYPE_Q4_K]" in s or "[GGML_TYPE_Q5_K]" in s)
+        and "{wg_size_subgroup16, rm_kq, i+1}" in s
+    ]
+    if len(lines) != 4:
+        raise RuntimeError("unexpected Vulkan matvec pipeline count")
+    init = "    uint32_t rm_iq = 2 * rm_kq;"
+    changes = [
+        (
+            init,
+            init
+            + """
+    const uint32_t plasma_xe_header = device->architecture == INTEL_XE1 &&
+        device->properties.deviceType == vk::PhysicalDeviceType::eIntegratedGpu &&
+        getenv("PLASMA_XE_HEADER") != nullptr;
+    if (getenv("PLASMA_XE_HEADER") && !plasma_xe_header) {
+        throw std::runtime_error("Xe kernel requires an Intel integrated Xe1 device");
+    }""",
+        )
+    ]
+    for line in lines:
+        changes.append(
+            (line, line.replace("rm_kq, i+1}", "rm_kq, i+1, plasma_xe_header}"))
+        )
+    ret = "    return b_type == GGML_TYPE_F32 ? ctx->device->pipeline_dequant_mul_mat_vec_f32_f32[dmmv_wg][a_type][num_cols-1]"
+    changes.append(
+        (
+            ret,
+            """    if (ctx->device->architecture == INTEL_XE1 &&
+        (a_type == GGML_TYPE_Q4_K || a_type == GGML_TYPE_Q5_K)) {
+        static const char *mode = getenv("PLASMA_XE_WG");
+        if (mode && strcmp(mode, "subgroup") == 0) dmmv_wg = DMMV_WG_SIZE_SUBGROUP;
+        if (mode && strcmp(mode, "large") == 0) dmmv_wg = DMMV_WG_SIZE_LARGE;
+    }
+"""
+            + ret,
+        )
+    )
+    marker = "        device->driver_id = driver_props.driverID;"
+    changes.append(
+        (
+            marker,
+            marker
+            + """
+        if (getenv("PLASMA_INTEL_ONLY")) {
+            if (device->vendor_id != VK_VENDOR_ID_INTEL ||
+                device->properties.deviceType != vk::PhysicalDeviceType::eIntegratedGpu) {
+                throw std::runtime_error("PLASMA requires an Intel integrated Vulkan device");
+            }
+            fprintf(stderr, "PLASMA_INTEL_VK %04x %s\\n", device->properties.deviceID,
+                    device->properties.deviceName.data());
+        }""",
+        )
+    )
+    rewrite_once(pipeline, "plasma_xe_header", changes)
+
+# Tag only the standalone MTP projection. The shared weight tensor and every
+# target projection are untouched. Its output keeps the full vocabulary shape.
+qwen = src / "src/models/qwen4exp.cpp"
+mtp_end = """    res->t_logits = cur;
+}
+
+std::pair<ggml_tensor *, ggml_tensor *> llama_model_qwen4exp::graph::build_qkvz("""
+rewrite_once(
+    qwen,
+    '"plasma_mtp_proposal"',
+    [
+        (
+            mtp_end,
+            """    if (cur->op == GGML_OP_MUL_MAT && cur->ne[1] == 1 && loras->empty() &&
+        getenv("PLASMA_DRAFT_VOCAB")) {
+        ggml_set_name(cur, "plasma_mtp_proposal");
+    }
+"""
+            + mtp_end,
+        ),
+    ],
+)
+verify_entry = (
+    "    if (!params->use_ref && ne12 == 1 && ne13 == 1 && ne02 == 1 && ne03 == 1 &&"
+)
+rewrite_once(
+    cpu,
+    "plasma_head_rows(dst)",
+    [
+        (
+            "    const int64_t ir0_end,\n    const int64_t ir1_start,\n    const int64_t ir1_end) {",
+            "    int64_t ir0_end,\n    const int64_t ir1_start,\n    const int64_t ir1_end) {",
+        ),
+        (
+            verify_entry,
+            """    if (plasma_draft_vocab && ne11 == 1 && ir0_end > plasma_draft_vocab) {
+        const int64_t rows = plasma_head_rows(dst);
+        if (ir0_end > rows) {
+            float *logits = dst->data;
+            for (int64_t i = MAX(rows, ir0_start); i < ir0_end; ++i) logits[i] = -INFINITY;
+            if (ir0_start >= rows) return;
+            ir0_end = rows;
+        }
+    }
+
+"""
+            + verify_entry,
+        ),
+    ],
+)
+
+mmvq = "    if (device->mmvq_mode == 1) {"
+rewrite_once(
+    pipeline,
+    "plasma_xe_dmmv",
+    [
+        (
+            mmvq,
+            """    // The Xe header specialization belongs to the floating activation
+    // dequant shader. Keep all other tensor formats on normal dispatch.
+    static const bool plasma_xe_dmmv = getenv("PLASMA_XE_HEADER") != nullptr;
+    if (plasma_xe_dmmv && device->architecture == INTEL_XE1 &&
+        (src0_type == GGML_TYPE_Q4_K || src0_type == GGML_TYPE_Q5_K)) {
+        return false;
+    }
+"""
+            + mmvq,
+        ),
+    ],
+)
+
+quants = src / "ggml/src/ggml-cpu/arch/x86/quants.c"
+for kind in ("xs", "s"):
+    start = f"void ggml_vec_dot_iq2_{kind}_q8_K("
+    content = quants.read_text()
+    header = content[
+        content.index(start) : content.index("{", content.index(start)) + 1
+    ]
+    marker = f"plasma_dot_{kind}(vx,vy,n/QK_K)"
+    rewrite_once(
+        quants,
+        marker,
+        [
+            (
+                header,
+                header
+                + f"""
+#if defined(__AVX2__) && defined(__x86_64__)
+    if (plasma_vnni && nrc == 1) {{ *s = {marker}; return; }}
+#endif""",
+            )
+        ],
+    )

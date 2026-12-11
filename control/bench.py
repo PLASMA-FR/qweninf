@@ -158,6 +158,8 @@ def trial(port, pid, kind, count, prompt_tokens, seed):
         raise ValueError(
             f"incomplete generation, delivered {len(ids)} of {count} tokens"
         )
+    if final.get("truncated"):
+        raise ValueError("prompt was truncated")
     if final.get("tokens_cached", 0) and final.get("tokens_evaluated", 0) < 1:
         raise ValueError("unexpected prompt replay")
     samples.append(telemetry(pid))
@@ -175,6 +177,7 @@ def trial(port, pid, kind, count, prompt_tokens, seed):
     }
     return dict(
         task=kind,
+        prompt_sha256=hashlib.sha256(json.dumps(prompt).encode()).hexdigest(),
         requested_tokens=count,
         prompt_n=timings["prompt_n"],
         seed=seed,
@@ -203,6 +206,39 @@ def trial(port, pid, kind, count, prompt_tokens, seed):
         draft_accepted=timings.get("draft_n_accepted", 0),
         package_w=power or None,
         samples=samples,
+    )
+
+
+def timed_seconds(row):
+    return (row["generated"] - 1) / row["tg_tps"]
+
+
+def aggregate(rows):
+    n = sum(r["generated"] - 1 for r in rows)
+    decode_s = sum(map(timed_seconds, rows))
+    proposals = sum(r["draft_n"] for r in rows)
+    accepted = sum(r["draft_accepted"] for r in rows)
+    if not 0 <= accepted <= proposals:
+        raise ValueError("inconsistent speculative counts")
+    rounds = {}
+    for row in rows:
+        run = rounds.setdefault(row["repeat"], [0, 0.0])
+        run[0] += row["generated"] - 1
+        run[1] += timed_seconds(row)
+    return dict(
+        delivered_tokens=sum(r["generated"] for r in rows),
+        timed_tokens=n,
+        decode_seconds=decode_s,
+        generation_tps=n / decode_s,
+        repeat_tps=[total / seconds for total, seconds in rounds.values()],
+        worst_request_tps=min(r["tg_tps"] for r in rows),
+        peak_rss_bytes=max(r["rss_peak"] for r in rows),
+        peak_pss_bytes=max(r["pss_peak"] for r in rows),
+        accepted=accepted,
+        proposed=proposals,
+        acceptance=accepted / proposals if proposals else None,
+        major_faults=sum(r["major_faults"] for r in rows),
+        read_bytes=sum(r["read_bytes"] for r in rows),
     )
 
 
@@ -247,12 +283,28 @@ def run_case(
     atomic_json(path, result)
     try:
         with server(exe, model, cfg, kind, out / "server.log") as (port, proc):
+            if cfg["gpu_layers"]:
+                logs = (out / "server.log").read_text(errors="replace")
+                marker = next(
+                    (
+                        line
+                        for line in logs.splitlines()
+                        if line.startswith("PLASMA_INTEL_VK ")
+                    ),
+                    None,
+                )
+                if not marker:
+                    raise RuntimeError(
+                        "Intel Vulkan device initialization was not confirmed"
+                    )
+                result["vulkan_device"] = marker
             result["resident_after_load_bytes"] = residency(files)
-            started = time.monotonic()
+            decode_s = 0.0
             repeat = 0
-            while repeat < repeats or time.monotonic() - started < minimum_seconds:
+            while repeat < repeats or decode_s < minimum_seconds:
                 for task in tasks:
                     row = trial(port, proc.pid, task, tokens, prompt_tokens, 42)
+                    decode_s += timed_seconds(row)
                     row["repeat"] = repeat
                     row["cache_condition"] = (
                         "first request after load"
@@ -263,6 +315,19 @@ def run_case(
                     atomic_json(path, result)
                 repeat += 1
             result["residency_after_bytes"] = residency(files)
+        rows = result["trials"]
+        result["aggregate"] = aggregate(rows)
+        if cfg.get("trace"):
+            from decode_trace import parse_trace
+
+            result["cpu_trace"] = parse_trace(out / "server.log")
+        if cfg["gpu_layers"] and not any(
+            any(float(v) > 0 for v in r["drm_engine_utilization_pct"].values())
+            for r in result["trials"]
+        ):
+            raise RuntimeError(
+                "no positive per-client Intel DRM engine activity observed"
+            )
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         result["error"] = str(error)
     atomic_json(path, result)
@@ -283,6 +348,15 @@ def report(out, cases):
         for r in case["trials"]:
             lines.append(
                 f"| {case['backend']} | {case['config']['ctx']} | {r['task']} | {r['generated']} | {r['tg_tps']:.2f} | {r['prompt_tps']:.2f} | {r['ttft_s']:.3f} | {r['rss_peak'] / 1e9:.2f} |"
+            )
+        aggregate = case.get("aggregate")
+        if aggregate and not case.get("error"):
+            lines.append(
+                f"| {case['backend']} | {case['config']['ctx']} | **Pooled** | {aggregate['delivered_tokens']} | **{aggregate['generation_tps']:.2f}** | | | {aggregate['peak_rss_bytes'] / 1e9:.2f} |"
+            )
+        if case.get("decision"):
+            lines.append(
+                f"| {case['backend']} | {case['config']['ctx']} | {case['decision']} | | | | | |"
             )
         if case.get("error"):
             lines.append(

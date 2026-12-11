@@ -171,6 +171,158 @@ class ControlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bench.run_case(None, None, {"ctx": 2048}, "plasma", None, [], 512, 1, 1700)
 
+    def test_target_sampling_is_real(self):
+        cfg = runtime.defaults("balanced")
+        with (
+            patch.dict(
+                runtime.os.environ,
+                {
+                    "LLAMA_ARG_SPEC_SYNTH_LEN": "5",
+                    "LLAMA_ARG_SPEC_SYNTH_RATES": "1,1,1",
+                },
+            ),
+            patch.object(runtime.subprocess, "Popen") as run,
+        ):
+            runtime.spawn(runtime.LIB / "llama-server", [], cfg)
+            env = run.call_args.kwargs["env"]
+            self.assertNotIn("LLAMA_ARG_SPEC_SYNTH_LEN", env)
+            self.assertNotIn("LLAMA_ARG_SPEC_SYNTH_RATES", env)
+
+    def test_reject_software_vulkan(self):
+        runtime.check_vulkan_device("Vulkan0: Intel(R) Xe Graphics (TGL GT2)")
+        for name in [
+            "",
+            "Vulkan0: llvmpipe (LLVM)",
+            "Vulkan1: Intel Xe",
+            "Vulkan0: Intel software",
+        ]:
+            with self.assertRaises(RuntimeError):
+                runtime.check_vulkan_device(name)
+
+    def test_trace_skips_prefill_and_partial_graphs(self):
+        from decode_trace import parse_trace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log"
+            log.write_text(
+                "PLASMA_TRACE 3 expert 120 85 70 100\n"
+                "PLASMA_TRACE 3 other 100 2 0 0\n"
+                "PLASMA_TRACE 3 expert 120 85 70 100\n"
+                "PLASMA_TRACE 3 router 40 1 40 121\n"
+                "PLASMA_TRACE 3 other 100 2 0 0\n"
+                "PLASMA_TRACE 3 head 1 15 1000 3000\n"
+                "PLASMA_TRACE 3 expert 120 85 70 100\n"
+                "PLASMA_TRACE 3 router 40 1 40 120\n"
+            )
+            graphs = parse_trace(log)
+            self.assertEqual(graphs["target_3"]["graphs"], 1)
+            self.assertEqual(
+                graphs["target_3"]["mean_per_graph"]["expert"]["matrix_bytes"], 70
+            )
+
+    def test_pooled_metrics_exclude_prefill_and_drafts(self):
+        from bench import aggregate
+
+        rows = [
+            dict(
+                generated=n,
+                tg_tps=tps,
+                repeat=i,
+                prompt_tps=5000,
+                ttft_s=100,
+                rss_peak=201,
+                pss_peak=199,
+                draft_n=20,
+                draft_accepted=10,
+                read_bytes=0,
+                major_faults=1,
+            )
+            for i, (n, tps) in enumerate([(21, 10), (81, 20)])
+        ]
+        metrics = aggregate(rows)
+        self.assertEqual(metrics["timed_tokens"], 100)
+        self.assertAlmostEqual(metrics["generation_tps"], 100 / 6)
+        self.assertEqual(metrics["repeat_tps"], [10, 20])
+        self.assertEqual(metrics["acceptance"], 0.5)
+        rows[0]["draft_accepted"] = 200
+        with self.assertRaises(ValueError):
+            aggregate(rows)
+
+    def test_mtp_needs_opt_in_even_on_a_short_hash_match(self):
+        import tune
+
+        args = app.parser().parse_args("autotune --tasks math --repeats 1".split())
+        cfg = runtime.defaults("balanced")
+
+        def trial(exe, model, config, *args):
+            return {
+                "config": config,
+                "trials": [
+                    {"tg_tps": 30 if config["draft"] else 10, "output_sha256": "abc"}
+                ],
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with (
+                patch.object(tune, "CONFIG", root),
+                patch.object(tune, "profile_key", return_value="id"),
+                patch.object(tune, "profile_hardware", return_value={}),
+                patch.object(
+                    tune, "kernel_sweep", return_value=([{"dot": "vnni"}], {})
+                ),
+                patch.object(tune, "run_case", side_effect=trial),
+                patch.object(tune, "report"),
+            ):
+                tune.optimize(args, root / "m", cfg, root)
+            saved = json.loads((root / "tuning/id/balanced.json").read_text())
+            self.assertEqual(saved["draft"], 0)
+
+    def test_comparison_requires_matched_workloads(self):
+        import comparison
+        from copy import deepcopy
+
+        row = dict(
+            task="math",
+            repeat=0,
+            prompt_sha256="prompt",
+            prompt_n=16,
+            generated=21,
+            requested_tokens=21,
+            seed=42,
+            tg_tps=10,
+            rss_peak=201,
+            pss_peak=199,
+            draft_n=20,
+            draft_accepted=10,
+            read_bytes=0,
+            major_faults=1,
+            output_sha256="x",
+        )
+        before = dict(
+            hardware={"cpu": "test"},
+            cases=[
+                dict(
+                    config={"ctx": 8192, "kv": "f16"},
+                    model="qwen4",
+                    backend="plasma",
+                    binary_sha256="binary",
+                    trials=[row],
+                    sampler={},
+                    cold_advice=False,
+                )
+            ],
+        )
+        after = deepcopy(before)
+        changed = after["cases"][0]["trials"][0]
+        changed.update(tg_tps=15, output_sha256="y")
+        pair = comparison.compare(before, after)["pairs"][0]
+        self.assertEqual(pair["pooled"]["change_percent"], 50)
+        self.assertEqual(len(pair["output_mismatches"]), 1)
+        changed["prompt_sha256"] = "different"
+        with self.assertRaises(ValueError):
+            comparison.compare(before, after)
+
     def test_installer_cli_examples(self):
         for args in [
             "chat --model qwen4 --profile turbo --ram-limit 16G",

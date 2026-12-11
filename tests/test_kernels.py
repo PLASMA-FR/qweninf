@@ -21,7 +21,7 @@ if __name__ == "__main__":
                 [sys.argv[1]], env=dict(os.environ, PLASMA_ROWS=rows, PLASMA_DOT=dot)
             )
         )
-        bits = (out["dot_hash"], out["row_hash"])
+        bits = (out["dot_hash"], out["row_hash"], out["xs_hash"], out["s_hash"])
         if ref is None:
             ref = bits
         if bits != ref:

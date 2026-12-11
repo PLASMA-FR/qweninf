@@ -18,7 +18,9 @@ def kernel_sweep():
         choices.append(("avx2", "stock"))
     if "avx512bw" in flags and "f16c" in flags:
         choices.append(("avx512", "stock"))
-    if "avx512_vnni" in flags and "avx512dq" in flags:
+    if {"avx512_vnni", "avx512dq", "avx512bw", "avx512vbmi", "fma", "f16c"}.issubset(
+        flags
+    ):
         choices.append(("stock", "vnni"))
     trials = []
     for repeat in range(3):
@@ -31,8 +33,22 @@ def kernel_sweep():
                     env=dict(os.environ, PLASMA_ROWS=rows, PLASMA_DOT=dot),
                 )
             )
-            trials.append(dict(rows=rows, dot=dot, repeat=repeat, **r))
-    if len({(r["row_hash"], r["dot_hash"]) for r in trials}) != 1:
+            trials.append(
+                dict(
+                    rows=rows,
+                    dot=dot,
+                    repeat=repeat,
+                    combined_dot_ns=sum(
+                        r[k]
+                        for k in ("dot_ns_per_2048", "xs_ns_per_2048", "s_ns_per_2048")
+                    ),
+                    **r,
+                )
+            )
+    if (
+        len({(r["row_hash"], r["dot_hash"], r["xs_hash"], r["s_hash"]) for r in trials})
+        != 1
+    ):
         raise RuntimeError("kernel output differs from the reference")
 
     def pick(key, metric):
@@ -48,7 +64,7 @@ def kernel_sweep():
         )
 
     return trials, dict(
-        rows=pick("rows", "row_ns_per_128"), dot=pick("dot", "dot_ns_per_2048")
+        rows=pick("rows", "row_ns_per_128"), dot=pick("dot", "combined_dot_ns")
     )
 
 
@@ -93,7 +109,7 @@ def optimize(args, model, cfg, out):
     physical, logical = cores()
     # Search one setting group at a time, preserving the incumbent.
     stages = [
-        [dict(engine="avx512")] if wide_available() else [],
+        [dict(engine="avx512")] if wide_available() and not cfg["gpu_layers"] else [],
         [choice],
         [dict(experts="direct")],
         [
@@ -110,6 +126,29 @@ def optimize(args, model, cfg, out):
         [dict(prefetch_depth=depth, prefetch="upstream") for depth in (4, 16, 64)],
         [dict(draft=n) for n in [1, 2, 3, 4, 5, "auto"]],
     ]
+    # Verification and proposal shortcuts are separate trials. A short
+    # greedy match is insufficient evidence for enabling MTP by default.
+    if not cfg["gpu_layers"]:
+        if any(row["dot"] == "vnni" for row in kernels):
+            stages.append(
+                [
+                    dict(draft=n, verify="fused", repack=False)
+                    for n in (1, 2, 3, 4, 5, "auto")
+                ]
+            )
+        stages.append(
+            [
+                dict(
+                    draft=2,
+                    draft_vocab=k,
+                    repack=False,
+                    verify="fused"
+                    if any(row["dot"] == "vnni" for row in kernels)
+                    else "stock",
+                )
+                for k in (32768, 65536, 131072)
+            ]
+        )
     if args.profile == "battery-saver":
         stages[3] = [
             dict(threads=n, affinity="physical", poll=0)
@@ -120,12 +159,19 @@ def optimize(args, model, cfg, out):
         start = best["config"]
         for change in stage:
             attempt = {**start, **change}
+            if attempt["draft_vocab"] and (not attempt["draft"] or attempt["repack"]):
+                continue
             key = json.dumps(attempt, sort_keys=True)
             if key in seen:
                 continue
             seen.add(key)
             case = measure(attempt)
             same = base_ids == [r["output_sha256"] for r in case["trials"]]
+            if attempt["draft"] and not cfg["draft"]:
+                case["decision"] = (
+                    "MTP requires explicit opt-in after quality evaluation"
+                )
+                continue
             if same and score(case) > 1.02 * score(best):
                 best = case
     # Recheck the finalist and the baseline on a fresh server before saving it.
@@ -133,7 +179,8 @@ def optimize(args, model, cfg, out):
     reference = measure(cfg)
     winner = (
         confirm
-        if score(confirm) > 1.02 * score(reference)
+        if score(reference)
+        and score(confirm) > 1.02 * score(reference)
         and base_ids == [r["output_sha256"] for r in confirm["trials"]]
         else reference
     )
