@@ -1,0 +1,40 @@
+{
+  "GCC_AVX2": {
+    "ctest": {
+      "kernels": "Passed",
+      "control": "Passed",
+      "expert-graphs": "Passed",
+      "policies": "Passed",
+      "verify-graphs": "Passed"
+    }
+  },
+  "GCC_AVX512": {
+    "ctest": {
+      "kernels": "Passed",
+      "control": "Passed",
+      "expert-graphs": "Passed",
+      "policies": "Passed",
+      "verify-graphs": "Passed"
+    }
+  },
+  "Clang_AVX2": {
+    "ctest": {
+      "kernels": "Passed",
+      "control": "Passed",
+      "expert-graphs": "Passed",
+      "policies": "Passed",
+      "verify-graphs": "Passed"
+    }
+  },
+  "control_unittest_count": 21,
+  "packaged_binary_sha256": {
+    "lib/plasma/llama-cli": "76185a298248aec0445a727034b50499af1a492725540e556812035678a06b36",
+    "lib/plasma/llama-server": "4d27cb5b1389d133a861b5251fd9435f62a9db9615cb48a57ec849dda6de42cd",
+    "lib/plasma/stock/llama-server": "a774260dbf2b720057806edecb96ceec345d76186f0c2bf88a75bb650d50dcc8",
+    "lib/plasma/avx512/llama-cli": "5c2792a94d6840d4215213f0307baf40d60440e3cec57217766e9972a120e45c",
+    "lib/plasma/avx512/llama-server": "3f5950583f52da78053d2d1219e37bca57ca930a9327ea22af420657488b44c6",
+    "lib/plasma/vulkan/llama-cli": "ec8047800f757fdb07b5d1bad6bf4b4434b8baf612e447d48c18d4518a91124b",
+    "lib/plasma/vulkan/llama-server": "34c08ee9741772af2cc53f71af34e289b94310ba144d785d3e3bb756ac1e6c3b"
+  },
+  "release_sha256": "7e6bc9af59049da306fe5b4edbac8961a9325761bcbd542adb435c1a02cd7294"
+}

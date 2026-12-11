@@ -1,0 +1,761 @@
+{
+  "procedure": "Single worker, 8192 output rows, 40 graph calls per point. Ordered stock, fused, fused, stock. Time per output row across all columns.",
+  "measurements": [
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "2537134543756493613",
+      "ns_per_row": 73.6857
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "3893270477289756649",
+      "ns_per_row": 116.64
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "10959451086730454545",
+      "ns_per_row": 171.181
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "1561263287128899550",
+      "ns_per_row": 239.318
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "3457866383745244850",
+      "ns_per_row": 285.884
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "11451594536115817624",
+      "ns_per_row": 369.221
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "13437580703882250431",
+      "ns_per_row": 400.061
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "4631692057243939692",
+      "ns_per_row": 102.262
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15517537139620279286",
+      "ns_per_row": 170.15
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "13401206269569472250",
+      "ns_per_row": 278.514
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "13562094009406484684",
+      "ns_per_row": 344.54
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "14110654088277545869",
+      "ns_per_row": 438.996
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "18080261964861320651",
+      "ns_per_row": 518.117
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "9117874575865526868",
+      "ns_per_row": 597.408
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "16967917803087547380",
+      "ns_per_row": 65.4855
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15006340513437236097",
+      "ns_per_row": 128.969
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "14848780147661102038",
+      "ns_per_row": 204.776
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "9991288308872319437",
+      "ns_per_row": 254.192
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "797850170140614821",
+      "ns_per_row": 327.42
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "13476344674928293237",
+      "ns_per_row": 590.226
+    },
+    {
+      "mode": "stock",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "8089506880134923745",
+      "ns_per_row": 444.277
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "2537134543756493613",
+      "ns_per_row": 152.732
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "3893270477289756649",
+      "ns_per_row": 116.292
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "10959451086730454545",
+      "ns_per_row": 186.847
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "1561263287128899550",
+      "ns_per_row": 248.065
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "3457866383745244850",
+      "ns_per_row": 317.144
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "11451594536115817624",
+      "ns_per_row": 364.832
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "13437580703882250431",
+      "ns_per_row": 420.818
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "4631692057243939692",
+      "ns_per_row": 88.9403
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15517537139620279286",
+      "ns_per_row": 179.165
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "13401206269569472250",
+      "ns_per_row": 265.947
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "13562094009406484684",
+      "ns_per_row": 376.658
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "14110654088277545869",
+      "ns_per_row": 565.933
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "18080261964861320651",
+      "ns_per_row": 566.94
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "9117874575865526868",
+      "ns_per_row": 609.781
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "16967917803087547380",
+      "ns_per_row": 67.1401
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15006340513437236097",
+      "ns_per_row": 138.118
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "14848780147661102038",
+      "ns_per_row": 199.372
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "9991288308872319437",
+      "ns_per_row": 257.099
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "797850170140614821",
+      "ns_per_row": 327.823
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "13476344674928293237",
+      "ns_per_row": 393.268
+    },
+    {
+      "mode": "stock",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "8089506880134923745",
+      "ns_per_row": 456.399
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "2537134543756493613",
+      "ns_per_row": 62.8735
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "3893270477289756649",
+      "ns_per_row": 86.056
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "10959451086730454545",
+      "ns_per_row": 110.901
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "1561263287128899550",
+      "ns_per_row": 141.266
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "3457866383745244850",
+      "ns_per_row": 177.606
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "11451594536115817624",
+      "ns_per_row": 209.321
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "13437580703882250431",
+      "ns_per_row": 402.103
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "4631692057243939692",
+      "ns_per_row": 84.2969
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15517537139620279286",
+      "ns_per_row": 111.677
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "13401206269569472250",
+      "ns_per_row": 149.669
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "13562094009406484684",
+      "ns_per_row": 211.733
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "14110654088277545869",
+      "ns_per_row": 227.377
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "18080261964861320651",
+      "ns_per_row": 257.899
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "9117874575865526868",
+      "ns_per_row": 618.196
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "16967917803087547380",
+      "ns_per_row": 95.2926
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15006340513437236097",
+      "ns_per_row": 83.8353
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "14848780147661102038",
+      "ns_per_row": 105.44
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "9991288308872319437",
+      "ns_per_row": 132.0
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "797850170140614821",
+      "ns_per_row": 166.628
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "13476344674928293237",
+      "ns_per_row": 202.486
+    },
+    {
+      "mode": "fused",
+      "pass_number": 1,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "8089506880134923745",
+      "ns_per_row": 471.539
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "2537134543756493613",
+      "ns_per_row": 62.877
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "3893270477289756649",
+      "ns_per_row": 85.8627
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "10959451086730454545",
+      "ns_per_row": 111.446
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "1561263287128899550",
+      "ns_per_row": 144.053
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "3457866383745244850",
+      "ns_per_row": 176.852
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "11451594536115817624",
+      "ns_per_row": 218.411
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q4_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "13437580703882250431",
+      "ns_per_row": 567.066
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "4631692057243939692",
+      "ns_per_row": 87.746
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15517537139620279286",
+      "ns_per_row": 115.553
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "13401206269569472250",
+      "ns_per_row": 151.136
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "13562094009406484684",
+      "ns_per_row": 183.925
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "14110654088277545869",
+      "ns_per_row": 222.242
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "18080261964861320651",
+      "ns_per_row": 276.686
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q5_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "9117874575865526868",
+      "ns_per_row": 597.291
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 1,
+      "hash": "16967917803087547380",
+      "ns_per_row": 68.586
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 2,
+      "hash": "15006340513437236097",
+      "ns_per_row": 81.8015
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 3,
+      "hash": "14848780147661102038",
+      "ns_per_row": 105.296
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 4,
+      "hash": "9991288308872319437",
+      "ns_per_row": 129.837
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 5,
+      "hash": "797850170140614821",
+      "ns_per_row": 161.975
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 6,
+      "hash": "13476344674928293237",
+      "ns_per_row": 228.439
+    },
+    {
+      "mode": "fused",
+      "pass_number": 2,
+      "format": "q6_K",
+      "width": 2048,
+      "columns": 7,
+      "hash": "8089506880134923745",
+      "ns_per_row": 489.348
+    }
+  ]
+}

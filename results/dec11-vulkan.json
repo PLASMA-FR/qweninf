@@ -1,0 +1,26 @@
+{
+  "render_nodes": [],
+  "drm_devices": [],
+  "measurements": [
+    {
+      "binary": "llama-server",
+      "argv": [
+        "--list-devices"
+      ],
+      "sha256": "34c08ee9741772af2cc53f71af34e289b94310ba144d785d3e3bb756ac1e6c3b",
+      "exit": 0,
+      "stdout": "Available devices:\n  (none)\n",
+      "stderr": ""
+    },
+    {
+      "binary": "llama-cli",
+      "argv": [
+        "--list-devices"
+      ],
+      "sha256": "ec8047800f757fdb07b5d1bad6bf4b4434b8baf612e447d48c18d4518a91124b",
+      "exit": 0,
+      "stdout": "Available devices:\n  (none)\n",
+      "stderr": ""
+    }
+  ]
+}

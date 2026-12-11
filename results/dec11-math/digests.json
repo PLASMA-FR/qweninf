@@ -1,0 +1,14 @@
+{
+  "stock": {
+    "response_sha256": "479bd6afe770e7eff44be52f541f96196e99e0df0fdf50d9508d2f361194530c",
+    "prompt_hash": "ac82040a5a5363bfb08d65a0cf04e0a82ad1c89fc5bd0c197d3fded175468f35",
+    "document_hash": "2ab152f56c6285bd40212a9ca8fe59572d919ff81a916744942d4e0d3074ddd4",
+    "score": 1
+  },
+  "plasma": {
+    "response_sha256": "7342e7356551ed982a501e51565f82ac31155536030458109c25b6617d213f83",
+    "prompt_hash": "ac82040a5a5363bfb08d65a0cf04e0a82ad1c89fc5bd0c197d3fded175468f35",
+    "document_hash": "2ab152f56c6285bd40212a9ca8fe59572d919ff81a916744942d4e0d3074ddd4",
+    "score": 0
+  }
+}

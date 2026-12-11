@@ -1,0 +1,74 @@
+[
+  {
+    "file": "mul_mat_vec_q4_k_f16_f32.spv",
+    "sha256": "718ad37c5cbbd6867343559ef9f593d7ba929b5c407a86d1882470e68dd19b5b",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q4_k_f16_f32_subgroup.spv",
+    "sha256": "974818b734ec7c9a6baa32157a0e7c747f40cd4a1e03fcef39ff527d44d1415c",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q4_k_f16_f32_subgroup_no_shmem.spv",
+    "sha256": "aff82d3cc1d5973ab0d18aabd216b45962da1272dc45414e646282b47f053995",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q4_k_f32_f32.spv",
+    "sha256": "468baed15c5329870491661acc7d178d8ea054d6a613faba979af21142f0d6a2",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q4_k_f32_f32_subgroup.spv",
+    "sha256": "86566f2d38cd69fb0d36e259cfb1b5604af4a67b2e1b9a05b992e865e222da73",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q4_k_f32_f32_subgroup_no_shmem.spv",
+    "sha256": "e85257c185967e57a723f6be0e722ea5ff3931db257b118bebc842c4517abaa5",
+    "stride_bytes": 144,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f16_f32.spv",
+    "sha256": "72348bd2c3787d1135acb4369d726152b6e38fdeef455299f81d8553ef5b7c3a",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f16_f32_subgroup.spv",
+    "sha256": "a9f9d66679c3d89b636a10c7ea00e1c55adfc955c1c2da3c46be93f84efd2c2f",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f16_f32_subgroup_no_shmem.spv",
+    "sha256": "08183ec2a807e5d65f56cbc48e3a76d3e1bbcc43ff55ad2a1a9bd235eb8ca6af",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f32_f32.spv",
+    "sha256": "d0a35c379397949c18dc51ce3a0069c33847312abb3c5c21a1beadfd65b580bd",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f32_f32_subgroup.spv",
+    "sha256": "2a266a20a3c6effe34ac28e4701c5c291d4c63edb32f7e87a6a85c0763bcfb59",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  },
+  {
+    "file": "mul_mat_vec_q5_k_f32_f32_subgroup_no_shmem.spv",
+    "sha256": "5747da47d639d997a49fa8e4a18dc77e7734cf37780b65d90f1594176f6d29da",
+    "stride_bytes": 176,
+    "target_env": "vulkan1.3"
+  }
+]

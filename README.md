@@ -2,17 +2,17 @@
 
 PLASMA runs the official Qwen4-35B-A3B Unsloth Dynamic v3.1 GGUF locally on Linux. It includes native CPU inference, an interactive CLI, a streaming OpenAI-compatible server and a measurement-driven tuner for four-core Tiger Lake laptops. Its custom kernels run inside the GGUF backend.
 
-**Target verification is open.** The development machine is an AMD EPYC VM with a four-CPU quota and no Intel render device. The longer VM run delivered **9.15 generated tokens/s** across 1,536 tokens at an 8,192-token capacity and reached 12.47 GB peak sampled process RSS. Sustained 20 tokens/s on a Latitude 7420, Iris Xe performance and 98% aggregate academic accuracy still require evidence. [Optimization journal](docs/journal.md) · [Results](results/README.md)
+**20 sustained tokens/s remains unverified.** On the AMD EPYC development VM, [unmodified llama.cpp](results/dec11-compare-stock/comparison.md) delivered **10.49 tokens/s** and PLASMA with optimized IQ2 expert kernels delivered **10.63 tokens/s**. All eight 128-token outputs matched. The runs used official UD-IQ2_XXS files, 8K context capacity and a swapless 16 GB inference limit. No Latitude 7420 or Iris Xe is exposed here. With depth-two MTP, the combined kernels reached **13.00 tokens/s** on this VM. MTP failed a [paired math check](results/dec11-math/quality.json) that [ordinary decoding passed](results/dec11-math-experts/quality.json). Drafting remains opt-in. [Internal CPU comparison](results/dec11-compare-experts/comparison.md) · [Optimization journal](docs/journal.md) · [All measurements](results/README.md)
 
 ## Install
 
 ```bash
-git clone https://github.com/PLASMA-FR/qweninf.git && ./qweninf/install.sh
+git clone --depth 1 https://github.com/PLASMA-FR/qweninf.git && ./qweninf/install.sh
 ```
 
 The script verifies and installs the bundled Linux x86-64 release under ~/.local/opt/plasma-inference and creates ~/.local/bin/plasma. Put ~/.local/bin on PATH or invoke the executable by its full path. Installation requires Python 3.10+, Bash and standard Linux utilities. The packaged native baseline requires AVX2, F16C, FMA and BMI2. It was built on Debian 13 with GCC 14 and uses system libstdc++, OpenMP and OpenSSL. The installer tests the binaries and falls back to a source build if the runtime cannot load them.
 
-Use ./install.sh --source for a local build. Install CMake 3.20+, a C/C++17 toolchain, Make or Ninja and OpenSSL development files for this path. The build downloads a SHA-256-pinned source archive. Set PLASMA_PREFIX to choose an installation prefix and PLASMA_JOBS to limit build parallelism. The source installer also builds the wide backend on compatible CPUs.
+Use ./install.sh --source for a local build. Install CMake 3.20+, a C/C++17 toolchain, Make or Ninja and OpenSSL development files for this path. The build downloads a SHA-256-pinned source archive. Set PLASMA_PREFIX to choose an installation prefix and PLASMA_JOBS to limit build parallelism. The source installer also builds the wide backend on compatible CPUs. For a Vulkan source build, install Vulkan development headers, the loader and glslc, then run `PLASMA_BUILD_VULKAN=1 ./install.sh --source`. The bundled release includes a separate Vulkan CLI and server. Only GPU placements require a Vulkan driver.
 
 ## Run Qwen4
 
@@ -45,6 +45,19 @@ curl -N http://127.0.0.1:8080/v1/chat/completions \
 
 The same endpoint accepts OpenAI tools and response_format, including JSON schemas supported by the native backend. The GGUF chat template controls serialization. /metrics exposes backend counters. plasma monitor --pid PID streams memory, I/O, CPU and available thermal/GPU counters for a native backend process.
 
+## Measure the Latitude
+
+Run these commands after downloading the model. They compare the same four prompts with and without the new expert kernels. Use a fresh results directory and keep the laptop's power mode consistent. The default profile starts on the stock arithmetic path. A previously tuned profile may override other settings.
+
+```bash
+plasma benchmark --model UD-IQ2_XXS --ctx 8192 --draft 0 --dot stock --output before
+plasma benchmark --model UD-IQ2_XXS --ctx 8192 --draft 0 --dot vnni --output after
+plasma compare --before before --after after --output paired
+./scripts/iris-sweep.sh UD-IQ2_XXS iris-results
+```
+
+GPU runs are experimental. PLASMA checks the render node, the selected Vulkan backend, the integrated device and per-process DRM activity. It rejects software Vulkan. The sweep compares default placement, dense GPU layers with CPU experts and Xe-specific shader variants. The driver may prevent a conclusive memory reading. Follow the [sustained and quality procedure](docs/evaluation.md) before selecting a profile.
+
 ## Tuning and evaluation
 
 ```bash
@@ -75,7 +88,7 @@ Custom profiles are JSON files under ~/.config/plasma/profiles. For example, sav
 {"threads": 2, "affinity": "physical", "poll": 0, "ctx": 4096, "draft": 0, "kv": "f16"}
 ```
 
-Use --draft 0 through --draft 5 for fixed verified MTP, or --draft auto for the adaptive controller. The portable backend uses AVX2 for general CPU kernels. --engine avx512 selects the separate wide build on supported systems. The default uses stock numerical paths until a profile opts in to measured changes.
+Use `--draft 0` for reference decoding, `--draft 1` through `--draft 5` for fixed MTP, or `--draft auto` for adaptive depth. With MTP, `--verify fused` shares weight unpacking across verification columns. `--draft-vocab 65536` limits CPU proposal rows while the target evaluates the full vocabulary. This can lower draft acceptance for rare tokens and non-English text. Default autotuning records MTP trials but never enables drafting unless explicitly opted in. The portable backend uses AVX2 for general CPU kernels. --engine avx512 selects the separate wide build on supported systems. The default uses stock numerical paths until a profile opts in to measured changes.
 
 The quality suite compares the same official model on a stock server and PLASMA. The quantization campaign ranks measured configs and records failures. Hardware, cache conditions, prompts, raw samples, context occupancy, throughput and quality must accompany a result. [Benchmark and evaluation instructions](docs/evaluation.md) · [Research and compatibility](docs/research.md) · [Architecture](docs/architecture.md)
 
