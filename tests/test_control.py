@@ -1,3 +1,5 @@
+import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -331,3 +333,88 @@ class ControlTests(unittest.TestCase):
             "benchmark --all",
         ]:
             app.parser().parse_args(args.split())
+
+
+class DownloadTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.dest = self.folder / "weights.gguf"
+        self.entry = {
+            "path": self.dest.name,
+            "bytes": 10,
+            "sha256": hashlib.sha256(b"0123456789").hexdigest(),
+        }
+        self.log = io.StringIO()
+        for p in (
+            patch.object(models, "CHUNK", 4),
+            patch.object(sys, "stderr", self.log),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    @staticmethod
+    def reply(data, start, end):
+        r = io.BytesIO(data)
+        r.headers = {"Content-Range": f"bytes {start}-{end}/10"}
+        return r
+
+    def test_resume_noncontiguous_chunks_and_check_stdout(self):
+        self.dest.with_suffix(".partial").write_bytes(b"0123....89")
+        self.dest.with_suffix(".ranges").write_text("8\n0\n")
+        out = io.StringIO()
+        with (
+            patch.object(sys, "stdout", out),
+            patch.object(
+                models.urllib.request, "urlopen", return_value=self.reply(b"4567", 4, 7)
+            ) as get,
+        ):
+            self.assertEqual(models.fetch(self.entry, self.folder), self.dest)
+            self.assertEqual(get.call_count, 1)
+            self.assertEqual(get.call_args.args[0].get_header("Range"), "bytes=4-7")
+            models.fetch(self.entry, self.folder)
+            self.assertEqual(get.call_count, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertEqual(self.dest.read_bytes(), b"0123456789")
+        self.assertFalse(self.dest.with_suffix(".ranges").exists())
+        self.assertIn("Resuming with 2/3", self.log.getvalue())
+        self.assertIn("60.0%", self.log.getvalue())
+        self.assertIn("SHA-256 100.0%", self.log.getvalue())
+
+    def test_bad_response_reports_retries_and_keeps_partial(self):
+        self.dest.with_suffix(".partial").write_bytes(b"01234567..")
+        self.dest.with_suffix(".ranges").write_text("0\n4\n")
+
+        def wrong_range(*args, **kwargs):
+            return self.reply(b"0123", 0, 3)
+
+        with (
+            patch.object(
+                models.urllib.request, "urlopen", side_effect=wrong_range
+            ) as get,
+            self.assertRaisesRegex(OSError, "incorrect HTTP byte range"),
+        ):
+            models.fetch(self.entry, self.folder)
+        self.assertEqual(get.call_count, 4)
+        self.assertIn("Retry 3/3", self.log.getvalue())
+        self.assertIn("resume saved chunks", self.log.getvalue())
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(self.dest.with_suffix(".ranges").read_text(), "0\n4\n")
+        self.assertTrue(self.dest.with_suffix(".partial").exists())
+
+    def test_corrupt_file_is_never_published(self):
+        self.dest.with_suffix(".partial").write_bytes(b"012345678X")
+        self.dest.with_suffix(".ranges").write_text("0\n4\n8\n")
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            models.fetch(self.entry, self.folder)
+        self.assertFalse(self.dest.exists())
+        self.assertFalse(self.dest.with_suffix(".ranges").exists())
+
+    def test_idle_connection_has_a_heartbeat(self):
+        with patch.object(models.time, "monotonic", side_effect=[10, 10, 41, 72]):
+            meter = models.Progress("Download", 100)
+            meter.update(0)
+            meter.update(40)
+        self.assertIn("waiting for data 31s", self.log.getvalue())
+        self.assertIn("40.0%", self.log.getvalue())

@@ -27,6 +27,21 @@ plasma serve --model qwen4 --port 8080
 
 UD-IQ2_XXS is the first measured candidate. Its two official files need 23.40 GB of disk space. The second file holds the n-gram table and is read on demand. The downloader resumes byte ranges, checks SHA-256 and publishes each verified shard atomically. Shared identical table shards can use hard links across quantizations. PLASMA_MODELS selects a model directory. A single installed quant is detected automatically. With several variants, pass the quant name or first-shard path, or use a saved campaign selection.
 
+### Checking a download
+
+`plasma download` shows the current file, transfer speed, retries and SHA-256 verification on stderr. Only the verified first-shard path goes to stdout. If the connection fails, rerun the same command after it exits. Keep the `.partial` and `.ranges` files so completed 32 MiB chunks can be reused. Updating the CLI preserves these files.
+
+For a silent download started by an older version, open a second terminal and run
+
+```bash
+cd "${PLASMA_MODELS:-$HOME/.local/share/plasma/models}/UD-IQ2_XXS" &&
+  watch -n 3 'du -sh .; wc -l *.ranges 2>/dev/null; ls *.gguf 2>/dev/null'
+```
+
+The downloader sets the apparent file length up front. Watch allocated disk usage and the completed chunk count. For UD-IQ2_XXS the first file has 354 chunks and the second has 344. After each checksum passes, its `.ranges` file disappears and its `.gguf` appears. Ctrl+C in the second terminal stops only the monitor.
+
+### Memory and context
+
 The default context is 8,192. The CPU path enforces a decimal 16 GB budget including file cache through cgroup v2, with swap disabled for the workload. Use a Linux desktop session with a user systemd manager or an already appropriately bounded environment. Avoid opening the same model concurrently from another cgroup during a measured run. [Memory accounting](docs/architecture.md)
 
 ```bash
